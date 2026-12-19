@@ -265,9 +265,6 @@ var TITLE_ACH = [
 var SAVE_KEY = 'idleNumberGame_v7';
 var WORLD_SIZE = 4000;
 
-var _nowT_check = 0;
-var _nowT_check2 = 0;
-var _peersT = 0;
 var gameState = {
   uiHidden: false,
   playerName: "",
@@ -295,7 +292,7 @@ var gameState = {
   lastSaveTime: Date.now(),
   clickTimestamps: [],
   autoStarted: false,
-  lightMode: false,
+  lightMode: true,
   zoom: 1,
   playerX: WORLD_SIZE/2,
   playerY: WORLD_SIZE/2,
@@ -724,19 +721,12 @@ function updateUI(){
   document.getElementById('crit-cost').textContent = formatNumber(critCost);
   document.getElementById('btn-crit').disabled = gameState.number < critCost;
   
-if(document.getElementById('achievements-panel').classList.contains('show')){
-  var _nowT = Date.now();
-  if(!_nowT_check || _nowT - _nowT_check > 500){
-    _nowT_check = _nowT;
+  if(document.getElementById('achievements-panel').classList.contains('show')){
     renderAchievements();
   }
-}
-if(document.getElementById('profile-panel').classList.contains('show')){
-  if(!_nowT_check2 || Date.now() - _nowT_check2 > 500){
-    _nowT_check2 = Date.now();
+  if(document.getElementById('profile-panel').classList.contains('show')){
     renderProfile();
   }
-}
   updateMusicSpeed();
 }
 
@@ -1200,6 +1190,7 @@ function loadGame(){
   if(data){
     var saved = JSON.parse(data);
     Object.assign(gameState, saved);
+    if(typeof saved.lightMode === 'undefined'){ gameState.lightMode = true; }
     if(saved._sig && saved._sig !== calcSig(saved)){ gameState.suspect = true; }
     
     // 离线收益计算
@@ -1386,9 +1377,9 @@ var orbitAngle = 0;
 var autoClickAccum = 0;
 
 // ================= 数字实体（全服3秒同步刷新） =================
+// ================= 数字实体（抓住后3秒刷新） =================
 function entitySeedXY(){
-  var period = Math.floor(Date.now() / 3000);
-  var s = (period ^ 0x9e3779b9) >>> 0;
+  var s = (Date.now() ^ 0x9e3779b9) >>> 0;
   function rnd(){ s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }
   var margin = 400;
   var x = margin + rnd() * (WORLD_SIZE - margin * 2);
@@ -1399,20 +1390,19 @@ var numberEntity = {
   x: WORLD_SIZE / 2,
   y: WORLD_SIZE / 2,
   active: false,
-  currentPeriod: -1,
-  caughtPeriod: -1,
+  caughtAt: 0,
+  respawnDelay: 3000,
   fleeAngle: 0,
   update: function(delta){
-    var p = Math.floor(Date.now() / 3000);
-    if(p !== this.currentPeriod){
-      this.currentPeriod = p;
-      var e = entitySeedXY();
-      this.x = e.x; this.y = e.y;
-      this.active = (p !== this.caughtPeriod);
-      document.getElementById('number-entity').style.display = this.active ? 'flex' : 'none';
-      this.fleeAngle = Math.random() * Math.PI * 2;
+    if(!this.active){
+      if(Date.now() - this.caughtAt >= this.respawnDelay){
+        var e = entitySeedXY();
+        this.x = e.x; this.y = e.y;
+        this.fleeAngle = Math.random() * Math.PI * 2;
+        this.active = true;
+        document.getElementById('number-entity').style.display = 'flex';
+      } else { return; }
     }
-    if(!this.active) return;
     var dx = this.x - gameState.playerX;
     var dy = this.y - gameState.playerY;
     var dist = Math.sqrt(dx * dx + dy * dy);
@@ -1429,8 +1419,8 @@ var numberEntity = {
     if(Math.sqrt(pdx * pdx + pdy * pdy) < 380){ this.catchIt(); }
   },
   catchIt: function(){
-    this.caughtPeriod = this.currentPeriod;
     this.active = false;
+    this.caughtAt = Date.now();
     document.getElementById('number-entity').style.display = 'none';
     gameState.numberCatchCount++;
     var gain = gameState.number * 0.002;
@@ -1532,10 +1522,7 @@ if(dx !== 0 || dy !== 0){
   if(gameState.autoStarted) updateNumberEntity(delta);
   checkAchievements();
   updateCamera();
-  if(!_peersT || Date.now() - _peersT > 100){
-  _peersT = Date.now();
   renderPeers();
-}
   updateUI();
   requestAnimationFrame(gameLoop);
 }
@@ -1760,6 +1747,7 @@ function renderPeers(){
 // ================= 初始化 =================
 window.onload = function(){
   loadGame();
+  if(gameState.lightMode){ document.body.classList.add('light'); }
   
   // 恢复背景模式
   if(gameState.lightMode){
