@@ -1,29 +1,29 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>挂机数字游戏</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;background:#1a1a2e;color:#eee;height:100vh;width:100vw;transition:background .5s}
-body.light{background:#f0f0f5;color:#222}
-#world{position:absolute;top:0;left:0;width:4000px;height:4000px;transform-origin:0 0;background-image:linear-gradient(rgba(78,205,196,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(78,205,196,.08) 1px,transparent 1px);background-size:100px 100px;border:2px solid rgba(78,205,196,.3)}
-body.light #world{background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);border-color:rgba(0,0,0,.2)}
-#main-number-box{position:absolute;width:200px;height:80px;border:3px solid #4ecdc4;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;color:#4ecdc4;background:rgba(78,205,196,.1);cursor:pointer;transform:translate(-50%,-50%)}
-#main-number-box:active{transform:translate(-50%,-50%) scale(.95)}
-#number-entity{position:absolute;width:600px;height:240px;border:6px solid #ff6b6b;border-radius:40px;display:none;align-items:center;justify-content:center;font-size:110px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.12);transform:translate(-50%,-50%);z-index:50;text-shadow:0 0 20px rgba(255,107,107,.8);animation:entityGlow 1.5s ease-in-out infinite}
-@keyframes entityGlow{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
-#title-display{position:fixed;transform:translate(-50%,-100%);font-size:22px;font-weight:bold;pointer-events:none;z-index:150;white-space:nowrap;text-shadow:0 0 8px currentColor}
-@keyframes breathe{0%,100%{opacity:1}50%{opacity:.6}}
-@keyframes flow{0%{background-position:200% 0}100%{background-position:-200% 0}}
-@keyframes glow{0%,100%{filter:drop-shadow(0 0 8px currentColor)}50%{filter:drop-shadow(0 0 16px currentColor)}}
+<！doctype 超文本标记语言>！doctype 超文本标记语言>
+<超文本标记语言 朗="zh-CN">超文本标记语言 朗="zh-CN">
+<头>
+<元 字符集="UTF-8">
+<元 姓名="视口" 内容="width=设备宽度，初始比例=1.0，最大比例=1.0，用户可缩放=no">
+<标题>挂机数字游戏</标题>
+<风格>
+*{边缘:0;填充:0;箱体尺寸:边框框;现在,我们可以看到一个新的世界.:透明的;user-select:无}
+身体{字体系列:-apple-系统,BlinkMacSystemFont,"Segoe UI",Roboto,无衬线;overflow:隐藏的;背景:#1a1a2e;颜色:#eee;高度:100vh;宽度:100vw;transition:背景 .5s}
+身体.光{背景:#f0f0f5;颜色:#222}
+#world{位置:绝对的;顶端:0;左:0;宽度:4000PX;高度:4000PX;transform-origin:0 0;背景图象:线性梯度(RGBA(78,205,196,.08) 1PX,透明的 1PX),线性梯度(90deg,RGBA(78,205,196,.08) 1PX,透明的 1PX);background-size:100PX 100PX;border:2PX solid RGBA(78,205,196,.3)}
+身体.光#world{背景图：线性梯度(rg ba(0，0，0，.06)1px，透明1px)，线性梯度(90deg，rg ba(0，0，0，.06)1px，透明的1PX)；border-color:RGBA(0，0，0，.2)}
+#main-number-box{位置:绝对的;宽度:200PX;高度:80PX;border:3PX solid #4ecdc4;border-radius:15PX;display:弯曲;align-items:没有;justify-content:没有;font-size:36PX;font-weight:大胆的;颜色:#4ecdc4;背景:RGBA(78,205,196,.1);cursor:指针;改变:翻译(-50%,-50%)}
+#main-number-box：活跃的{改变：翻译(-50%，-50%)规模(.95)}
+#number-entity{位置:绝对的;宽度:600PX;高度:240PX;border:6PX solid #ff6b6b;border-radius:40PX;display:无;align-items:没有;justify-content:没有;font-size:110PX;font-weight:大胆的;颜色:#ff6b6b;背景:RGBA(255,107,107,.12);改变:翻译(-50%,-50%);z-index:50;text-shadow:0 0 20PX RGBA(255,107,107,.8);animation:entityGlow 1.5s ease-in-out infinite}
+@keyframes entityGlow{0%，100%{箱形阴影：0020px RGBA(255,107,107,.4)}50%{箱形阴影：0050px RGBA(255,107,107,.8)}}
+#title-display{位置:已修复;改变:翻译(-50%,-100%);font-size:22PX;font-weight:大胆的;pointer-events:无;z-index:150;white-space:noWrap;text-shadow:0 0 8PX currentColor}
+@keyframes breathe{0%，100%{不透明度：1}50%{不透明度：.6}}
+@keyframes 流程{0%{背景位置：200%0}100%{背景位置：-200%0}}
+@keyframes glow{0%，100%{filter:drop-shadow(008px CURRENTCOLOR)}50%{filter:drop-shadow(0016px CURRENTCOLOR)}}
 @keyframes rainbow{0%{background-position:0% 50%}100%{background-position:400% 50%}}
-@keyframes superGlow{0%,100%{filter:drop-shadow(0 0 10px #ff00ff) drop-shadow(0 0 20px #00ffff)}50%{filter:drop-shadow(0 0 20px #ff00ff) drop-shadow(0 0 40px #00ffff)}}
-#hud{position:fixed;top:12px;left:12px;background:rgba(0,0,0,.6);padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6;z-index:100;min-width:120px}
-body.light #hud{background:rgba(255,255,255,.8)}
-#zoom-controls{position:fixed;left:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:100}
-.zoom-btn{width:50px;height:50px;border-radius:12px;border:none;background:#4ecdc4;color:#fff;font-size:28px;font-weight:bold;cursor:pointer}
+@keyframes superGlow{0%,100%{filter:drop-shadow(0 0 10PX #ff00ff) drop-shadow(0 0 20PX #00ffff)}50%{filter:drop-shadow(0 0 20PX #ff00ff) drop-shadow(0 0 40PX #00ffff)}}
+#hud{位置:已修复;顶端:12PX;左:12PX;背景:RGBA(0,0,0,.6);填充:10PX 12PX;border-radius:10PX;font-size:12PX;line-height:1.6;z-index:100;min-width:120PX}
+身体.光 #hud{背景:RGBA(255,255,255,.8)}
+#zoom-controls{位置:已修复;左:20PX;顶端:50%;改变:translateY(-50%);display:弯曲;flex-direction:column;gap:10PX;z-index:100}
+.zoom-btn{宽度:50PX;高度:50PX;border-radius:12PX;border:无;背景:#4ecdc4;颜色:#fff;font-size:28PX;font-weight:大胆的;cursor:指针}
 .zoom-btn:active{transform:scale(.9)}
 #joystick{position:fixed;left:30px;bottom:30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);z-index:100;touch-action:none}
 #joystick-knob{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
