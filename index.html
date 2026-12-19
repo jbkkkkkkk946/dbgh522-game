@@ -86,12 +86,23 @@ body.light .panel{background:rgba(240,240,245,.98)}
 .fx-7{background:linear-gradient(90deg,#ff0000,#ff8000,#ffff00,#00ff00,#00ffff,#0080ff,#8000ff,#ff00ff,#ff0000);background-size:400% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:fullSpectrum 4s linear infinite;filter:drop-shadow(0 0 10px rgba(255,255,255,.6))}
 #number-entity{position:absolute;width:600px;height:240px;border:4px solid #ff6b6b;border-radius:30px;display:none;align-items:center;justify-content:center;font-size:80px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.15);transform:translate(-50%,-50%);pointer-events:none;animation:entityPulse 1.5s ease-in-out infinite;z-index:5}
 @keyframes entityPulse{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
+#top-right-btns{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:150}
+.tr-btn{width:46px;height:46px;border-radius:12px;border:none;background:rgba(78,205,196,.85);color:#fff;font-size:16px;cursor:pointer;line-height:1}
+.tr-btn:active{transform:scale(.9)}
+#online-panel input{user-select:text;-webkit-user-select:text}
+.hide-ui #hud,.hide-ui #zoom-controls,.hide-ui #joystick,.hide-ui #btn-crit,.hide-ui #side-buttons,.hide-ui #title-display,.hide-ui #hint{opacity:.08 !important;pointer-events:none !important}
+#peers{position:absolute;top:0;left:0;width:0;height:0}
+.peer{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:6;transition:left .12s linear,top .12s linear}
+.peer .dot{width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 0 10px rgba(0,0,0,.5)}
+.peer .pname{margin-top:2px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px;white-space:nowrap}
 </style>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
 <body>
 <div id="world">
 <div id="main-number-box">0</div>
   <div id="number-entity">数字</div>
+  <div id="peers"></div>
 </div>
 <div id="title-display"></div>
 
@@ -154,6 +165,23 @@ body.light .panel{background:rgba(240,240,245,.98)}
   <button class="side-btn" style="background:#4ecdc4;margin-top:20px;width:100%" onclick="exportSave()">导出存档</button>
 <button class="side-btn" style="background:#4ecdc4;margin-top:10px;width:100%" onclick="importSave()">导入存档</button>
   <button class="side-btn" style="background:#ff6b6b;margin-top:20px;width:100%" onclick="resetGame()">重置存档</button>
+</div>
+
+<div id="top-right-btns">
+  <button class="tr-btn" onclick="toggleOnline()">在线</button>
+  <button class="tr-btn" id="btn-eye" onclick="toggleHideUi()">隐藏</button>
+</div>
+
+<div id="online-panel" class="panel">
+  <button class="close-btn" onclick="toggleOnline()">关闭</button>
+  <h2>排行榜</h2>
+  <div id="board-list" class="progress-box"></div>
+  <h2 style="margin-top:20px">聊天</h2>
+  <div id="chat-log" style="height:38vh;overflow-y:auto;background:rgba(255,255,255,.05);border-radius:10px;padding:10px;margin-bottom:10px;font-size:14px"></div>
+  <div style="display:flex;gap:8px">
+    <input id="chat-input" maxlength="100" placeholder="说点什么，回车发送" style="flex:1;padding:12px;border-radius:8px;border:1px solid #4ecdc4;background:#222;color:#eee;font-size:16px">
+    <button class="side-btn" onclick="sendChat()">发送</button>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -238,6 +266,9 @@ var SAVE_KEY = 'idleNumberGame_v7';
 var WORLD_SIZE = 4000;
 
 var gameState = {
+  uiHidden: false,
+  playerName: "",
+  suspect: false,
   number: 0,
   totalNumber: 0,
   onlineSeconds: 0,
@@ -897,6 +928,7 @@ function renderProfile(){
   html += '<div class="profile-row"><span>累计距离</span><span>' + formatDistance(gameState.totalDistance) + '</span></div>';
   html += '<div class="profile-row"><span>在线时长</span><span>' + formatTime(gameState.onlineSeconds) + '</span></div>';
   html += '<div class="profile-row"><span>真正在线</span><span>' + formatTime(gameState.realOnlineSeconds) + '</span></div>';
+  if(gameState.suspect){ html += '<div class="profile-row"><span style="color:#ff6b6b">状态</span><span style="color:#ff6b6b">检测到异常，不计入排行榜</span></div>'; }
   html += '<div class="profile-row"><span>自动点击</span><span>+' + getAutoClickRate() + '/秒</span></div>';
   html += '<div class="profile-row"><span>抓住数字</span><span>' + formatNumber(gameState.numberCatchCount) + '次</span></div>';
   html += '<div class="profile-row"><span>暴击等级</span><span>' + gameState.critLevel + '</span></div>';
@@ -1144,6 +1176,7 @@ function playSound(type){
 // ================= 存档 =================
 function saveGame(){
   gameState.lastSaveTime = Date.now();
+  gameState._sig = calcSig(gameState);
   try{
     localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
   }catch(e){}
@@ -1157,6 +1190,7 @@ function loadGame(){
   if(data){
     var saved = JSON.parse(data);
     Object.assign(gameState, saved);
+    if(saved._sig && saved._sig !== calcSig(saved)){ gameState.suspect = true; }
     
     // 离线收益计算
     var now = Date.now();
@@ -1337,73 +1371,61 @@ var joyState = {
 
 // ================= 游戏主循环 =================
 var lastTime = Date.now();
+var lastPerf = 0; var lastDateClock = Date.now();
 var orbitAngle = 0;
 var autoClickAccum = 0;
 
-// ================= 数字实体 =================
+// ================= 数字实体（全服3秒同步刷新） =================
+function entitySeedXY(){
+  var period = Math.floor(Date.now() / 3000);
+  var s = (period ^ 0x9e3779b9) >>> 0;
+  function rnd(){ s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }
+  var margin = 400;
+  var x = margin + rnd() * (WORLD_SIZE - margin * 2);
+  var y = margin + rnd() * (WORLD_SIZE - margin * 2);
+  return { x: x, y: y };
+}
 var numberEntity = {
-  x: WORLD_SIZE/2,
-  y: WORLD_SIZE/2,
+  x: WORLD_SIZE / 2,
+  y: WORLD_SIZE / 2,
   active: false,
-  respawnAt: 0,
+  currentPeriod: -1,
+  caughtPeriod: -1,
   fleeAngle: 0,
   update: function(delta){
-    if(!this.active){
-      if(Date.now() >= this.respawnAt){
-        this.respawn();
-      }
-      return;
+    var p = Math.floor(Date.now() / 3000);
+    if(p !== this.currentPeriod){
+      this.currentPeriod = p;
+      var e = entitySeedXY();
+      this.x = e.x; this.y = e.y;
+      this.active = (p !== this.caughtPeriod);
+      document.getElementById('number-entity').style.display = this.active ? 'flex' : 'none';
+      this.fleeAngle = Math.random() * Math.PI * 2;
     }
-    // 逃跑：朝远离玩家的方向跑
+    if(!this.active) return;
     var dx = this.x - gameState.playerX;
     var dy = this.y - gameState.playerY;
-    var dist = Math.sqrt(dx*dx + dy*dy);
-    if(dist < 800 && dist > 0){
-      this.fleeAngle = Math.atan2(dy, dx);
-    }
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if(dist < 800 && dist > 0){ this.fleeAngle = Math.atan2(dy, dx); }
     var speed = 280;
     this.x += Math.cos(this.fleeAngle) * speed * delta;
     this.y += Math.sin(this.fleeAngle) * speed * delta;
-    // 撞墙反弹
     if(this.x < 350){ this.x = 350; this.fleeAngle = Math.PI - this.fleeAngle; }
     if(this.x > WORLD_SIZE - 350){ this.x = WORLD_SIZE - 350; this.fleeAngle = Math.PI - this.fleeAngle; }
     if(this.y < 150){ this.y = 150; this.fleeAngle = -this.fleeAngle; }
     if(this.y > WORLD_SIZE - 150){ this.y = WORLD_SIZE - 150; this.fleeAngle = -this.fleeAngle; }
-    // 碰撞检测（抓住）
     var pdx = this.x - gameState.playerX;
     var pdy = this.y - gameState.playerY;
-    var pdist = Math.sqrt(pdx*pdx + pdy*pdy);
-    if(pdist < 380){
-      this.catchIt();
-    }
-  },
-  respawn: function(){
-    // 随机生成在地图角落
-    var margin = 400;
-    this.x = margin + Math.random() * (WORLD_SIZE - margin*2);
-    this.y = margin + Math.random() * (WORLD_SIZE - margin*2);
-    // 别生成在玩家脸上
-    var dx = this.x - gameState.playerX;
-    var dy = this.y - gameState.playerY;
-    if(Math.sqrt(dx*dx + dy*dy) < 1000){
-      this.x = WORLD_SIZE - this.x;
-      this.y = WORLD_SIZE - this.y;
-    }
-    this.fleeAngle = Math.random() * Math.PI * 2;
-    this.active = true;
-    document.getElementById('number-entity').style.display = 'flex';
+    if(Math.sqrt(pdx * pdx + pdy * pdy) < 380){ this.catchIt(); }
   },
   catchIt: function(){
+    this.caughtPeriod = this.currentPeriod;
     this.active = false;
-    this.respawnAt = Date.now() + 3000;
     document.getElementById('number-entity').style.display = 'none';
     gameState.numberCatchCount++;
     var gain = gameState.number * 0.002;
-    if(gain > 0){
-      gameState.number += gain;
-      gameState.totalNumber += gain;
-    }
-    showToast('🎯 抓住了！+' + formatNumber(gain) + '（累计 ' + gameState.numberCatchCount + ' 次）');
+    if(gain > 0){ gameState.number += gain; gameState.totalNumber += gain; }
+    showToast('抓住了！+' + formatNumber(gain) + '（累计 ' + gameState.numberCatchCount + ' 次）');
     playSound('title');
     if(navigator.vibrate) navigator.vibrate(50);
   }
@@ -1422,6 +1444,18 @@ function gameLoop(){
   var delta = (now - lastTime) / 1000;
   lastTime = now;
   if(delta > 1) delta = 1;
+
+  // 时间反作弊：系统时钟被快进时，Date 推进会远快于真实帧时钟，标记异常且不上榜
+  var _pn = performance.now();
+  if(lastPerf){
+    var _dateSec = (now - lastDateClock) / 1000;
+    var _perfSec = (_pn - lastPerf) / 1000;
+    if(_perfSec > 0.4 && _dateSec / _perfSec > 2.5 && !gameState.suspect){
+      gameState.suspect = true;
+      showToast('检测到系统时钟异常，本局不计入排行榜');
+    }
+  }
+  lastPerf = _pn; lastDateClock = now;
   
   if(gameState.autoStarted){
     var gain = getRate() * delta;
@@ -1445,23 +1479,25 @@ function gameLoop(){
     var moved = 0;
     
 
-// 自动绕圈（叠加式漂移）
-if(gameState.autoMove){
-  orbitAngle += delta * 0.5;
-  var moveSpeed = 350;
-  var dx, dy;
-  
-  if(joyState.active && (joyState.dx !== 0 || joyState.dy !== 0)){
-    // 推摇杆时：按摇杆方向，速度叠加
-    var joyLen = Math.sqrt(joyState.dx * joyState.dx + joyState.dy * joyState.dy);
-    dx = (joyState.dx / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
-    dy = (joyState.dy / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
-  } else {
-    // 不推摇杆：按绕圈方向
-    dx = Math.cos(orbitAngle) * moveSpeed * delta;
-    dy = Math.sin(orbitAngle) * moveSpeed * delta;
-  }
-  
+// 移动：键盘优先 > 摇杆 > 自动绕圈
+orbitAngle += delta * 0.5;
+var moveSpeed = 350;
+var dx = 0, dy = 0;
+var kx = ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0);
+var ky = ((keys.ArrowDown || keys.s) ? 1 : 0) - ((keys.ArrowUp || keys.w) ? 1 : 0);
+if(joyState.active && (joyState.dx !== 0 || joyState.dy !== 0)){
+  var joyLen = Math.sqrt(joyState.dx * joyState.dx + joyState.dy * joyState.dy);
+  dx = (joyState.dx / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
+  dy = (joyState.dy / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
+} else if(kx !== 0 || ky !== 0){
+  var kLen = Math.sqrt(kx * kx + ky * ky);
+  dx = (kx / kLen) * (moveSpeed + getMoveSpeed()) * delta;
+  dy = (ky / kLen) * (moveSpeed + getMoveSpeed()) * delta;
+} else if(gameState.autoMove){
+  dx = Math.cos(orbitAngle) * moveSpeed * delta;
+  dy = Math.sin(orbitAngle) * moveSpeed * delta;
+}
+if(dx !== 0 || dy !== 0){
   gameState.playerX += dx;
   gameState.playerY += dy;
   moved += Math.sqrt(dx*dx + dy*dy);
@@ -1469,6 +1505,9 @@ if(gameState.autoMove){
 
     
     // 边界保护
+    gameState.playerX = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerX));
+    gameState.playerY = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerY));
+    collidePlayers();
     gameState.playerX = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerX));
     gameState.playerY = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerY));
     
@@ -1483,6 +1522,7 @@ if(gameState.autoMove){
   if(gameState.autoStarted) updateNumberEntity(delta);
   checkAchievements();
   updateCamera();
+  renderPeers();
   updateUI();
   requestAnimationFrame(gameLoop);
 }
@@ -1501,6 +1541,209 @@ document.addEventListener('visibilitychange', function(){
   if(document.hidden) saveGame();
 });
 
+
+// ================= 键盘控制 =================
+var keys = {};
+window.addEventListener('keydown', function(e){
+  var tag = (e.target && e.target.tagName) || '';
+  if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+  var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keys[k] = true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0){ e.preventDefault(); }
+  if(k === 'h'){ toggleHideUi(); }
+  if(e.key === ' '){
+    var box = document.getElementById('main-number-box');
+    var r = box.getBoundingClientRect();
+    doClick(r.left + r.width/2, r.top + r.height/2, false);
+  }
+});
+window.addEventListener('keyup', function(e){
+  var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keys[k] = false;
+});
+window.addEventListener('blur', function(){ keys = {}; });
+
+// ================= 隐藏界面 =================
+function toggleHideUi(){
+  gameState.uiHidden = !gameState.uiHidden;
+  if(gameState.uiHidden){ document.body.classList.add('hide-ui'); }
+  else { document.body.classList.remove('hide-ui'); }
+  saveGame();
+  showToast(gameState.uiHidden ? '界面已隐藏，按 H 或点右上恢复' : '界面已显示');
+}
+
+// ================= 存档校验（反作弊） =================
+function calcSig(o){
+  var s = [o.totalNumber, o.number, o.onlineSeconds, o.totalClicks, o.totalCrits, o.critLevel, o.moveLevel, o.offlineLevel, o.titleUnlocked].join('|');
+  var h = 2166136261 >>> 0;
+  for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+
+// ================= 在线：排行榜 + 聊天 =================
+var CHAT_T = 'idleNum/dbgh522/chat';
+var SCORE_T = 'idleNum/dbgh522/score';
+var online = { client: null, chat: [], board: {}, peers: {}, connected: false };
+
+function escHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function initOnline(){
+  if(!gameState.playerName){
+    gameState.playerName = ((prompt('输入昵称（用于排行榜和聊天）：','玩家' + Math.floor(Math.random()*9000+1000))) || '玩家').slice(0,12);
+    saveGame();
+  }
+  if(typeof mqtt === 'undefined'){ showToast('无法加载联网库'); return; }
+  var urls = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  var client = mqtt.connect(urls, { reconnectPeriod: 5000, clean: true });
+  online.client = client;
+  client.on('connect', function(){
+    online.connected = true;
+    online.board = {};
+    showToast('已连接，可排行榜/聊天');
+    client.publish(CHAT_T, JSON.stringify({ t:'hello', from: gameState.playerName }));
+    publishScore();
+    startPresence();
+  });
+  client.on('message', function(topic, msg){
+    var d; try { d = JSON.parse(msg.toString()); } catch(e){ return; }
+    if(topic === CHAT_T){
+      if(d.t === 'hello'){ publishScore(); return; }
+      if(d.t === 'chat' && d.name && d.text){
+        online.chat.push({ name: d.name, text: d.text, time: Date.now() });
+        renderOnline();
+      }
+    } else if(topic === PRESENCE_T){
+      if(d.id && d.id !== peerId && typeof d.x === 'number'){
+        online.peers[d.id] = { name: d.name || '玩家', x: d.x, y: d.y, color: d.color || '#888', seen: Date.now() };
+      }
+    } else if(topic === SCORE_T){
+      if(typeof d.score === 'number' && d.score > 0 && d.score < 1e40 && d.name){
+        if(!online.board[d.name] || d.score > online.board[d.name]) online.board[d.name] = d.score;
+        renderOnline();
+      }
+    }
+  });
+  client.subscribe([CHAT_T, SCORE_T, PRESENCE_T]);
+}
+
+function publishScore(){
+  if(gameState.suspect) return;
+  var sc = Math.floor(gameState.totalNumber);
+  if(isFinite(sc) && sc > 0 && sc < 1e40){
+    online.board[gameState.playerName || '我'] = sc;
+    if(online.client && online.connected){ online.client.publish(SCORE_T, JSON.stringify({ name: gameState.playerName, score: sc, secs: Math.floor(gameState.realOnlineSeconds || 0) })); }
+    renderOnline();
+  }
+}
+
+function sendChat(){
+  var inp = document.getElementById('chat-input');
+  if(!inp) return;
+  var t = (inp.value || '').trim();
+  if(!t) return;
+  online.chat.push({ name: gameState.playerName, text: t, time: Date.now() });
+  if(online.client && online.connected){ online.client.publish(CHAT_T, JSON.stringify({ t:'chat', name: gameState.playerName, text: t })); }
+  inp.value = '';
+  renderOnline();
+}
+
+function renderOnline(){
+  var arr = [];
+  var me = gameState.playerName || '我';
+  for(var k in online.board){ arr.push([k, online.board[k]]); }
+  arr.sort(function(a,b){ return b[1] - a[1]; });
+  var rows = ''; var shown = 0;
+  for(var i=0; i<arr.length && shown<20; i++){
+    rows += '<div class="profile-row"><span>' + (shown+1) + '. ' + escHtml(arr[i][0]) + (arr[i][0]===me?' (我)':'') + '</span><span>' + formatNumber(arr[i][1]) + '</span></div>';
+    shown++;
+  }
+  if(!rows){ rows = '<div class="profile-row"><span>还没有其他玩家上榜</span><span>-</span></div>'; }
+  var b = document.getElementById('board-list'); if(b) b.innerHTML = rows;
+  var log = document.getElementById('chat-log');
+  if(log){
+    var h = ''; var list = online.chat.slice(-60);
+    for(var j=0; j<list.length; j++){
+      h += '<div style="margin-bottom:6px"><b style="color:#4ecdc4">' + escHtml(list[j].name) + ':</b> ' + escHtml(list[j].text) + '</div>';
+    }
+    log.innerHTML = h;
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+function toggleOnline(){
+  var el = document.getElementById('online-panel');
+  var open = el.classList.contains('show');
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('show'); });
+  if(!open){
+    el.classList.add('show');
+    if(!online.client) initOnline();
+    renderOnline();
+    publishScore();
+  }
+}
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){
+    var a = document.activeElement;
+    if(a && a.id === 'chat-input'){ sendChat(); }
+  }
+});
+
+// ================= 多人同图：位置广播 / 渲染 / 碰撞 =================
+var PRESENCE_T = 'idleNum/dbgh522/presence';
+var peerId = 'p' + Math.random().toString(36).slice(2, 8);
+var peerColor = 'hsl(' + Math.floor(Math.random() * 360) + ',70%,58%)';
+function startPresence(){
+  if(startPresence._on) return; startPresence._on = true;
+  setInterval(function(){
+    if(!online.client || !online.connected) return;
+    online.client.publish(PRESENCE_T, JSON.stringify({
+      id: peerId, name: gameState.playerName || '玩家',
+      x: Math.round(gameState.playerX), y: Math.round(gameState.playerY), color: peerColor
+    }));
+  }, 180);
+}
+function collidePlayers(){
+  if(!online.connected) return;
+  var R = 150, now = Date.now();
+  for(var id in online.peers){
+    var o = online.peers[id];
+    if(now - o.seen > 4000) continue;
+    var dx = gameState.playerX - o.x, dy = gameState.playerY - o.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if(d > 0 && d < R){
+      var push = (R - d);
+      gameState.playerX += (dx / d) * push;
+      gameState.playerY += (dy / d) * push;
+    }
+  }
+}
+function renderPeers(){
+  var box = document.getElementById('peers');
+  if(!box) return;
+  var now = Date.now();
+  for(var id in online.peers){ if(now - online.peers[id].seen > 4000) delete online.peers[id]; }
+  var present = {};
+  for(var pid in online.peers){
+    present[pid] = 1;
+    var o = online.peers[pid];
+    var el = document.getElementById('peer-' + pid);
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'peer-' + pid;
+      el.className = 'peer';
+      el.innerHTML = '<div class="dot" style="background:' + o.color + '">' + escHtml((o.name || '?').slice(0, 2)) + '</div><div class="pname">' + escHtml(o.name || '?') + '</div>';
+      box.appendChild(el);
+    }
+    el.style.left = o.x + 'px';
+    el.style.top = o.y + 'px';
+  }
+  var kids = box.children;
+  for(var i = kids.length - 1; i >= 0; i--){
+    if(!present[kids[i].id.replace('peer-', '')]) box.removeChild(kids[i]);
+  }
+}
+
 // ================= 初始化 =================
 window.onload = function(){
   loadGame();
@@ -1515,7 +1758,8 @@ window.onload = function(){
     gameState.autoStarted = true;
     document.getElementById('hint').style.display = 'none';
   }
-  numberEntity.respawnAt = Date.now() + 2000;
+  if(gameState.uiHidden) document.body.classList.add('hide-ui');
+  setInterval(publishScore, 20000);
   if(gameState.bgmOn) startBGM();
   updateUI();
   updateCamera();
