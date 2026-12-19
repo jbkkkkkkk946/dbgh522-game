@@ -265,6 +265,9 @@ var TITLE_ACH = [
 var SAVE_KEY = 'idleNumberGame_v7';
 var WORLD_SIZE = 4000;
 
+var _nowT_check = 0;
+var _nowT_check2 = 0;
+var _peersT = 0;
 var gameState = {
   uiHidden: false,
   playerName: "",
@@ -721,12 +724,19 @@ function updateUI(){
   document.getElementById('crit-cost').textContent = formatNumber(critCost);
   document.getElementById('btn-crit').disabled = gameState.number < critCost;
   
-  if(document.getElementById('achievements-panel').classList.contains('show')){
+if(document.getElementById('achievements-panel').classList.contains('show')){
+  var _nowT = Date.now();
+  if(!_nowT_check || _nowT - _nowT_check > 500){
+    _nowT_check = _nowT;
     renderAchievements();
   }
-  if(document.getElementById('profile-panel').classList.contains('show')){
+}
+if(document.getElementById('profile-panel').classList.contains('show')){
+  if(!_nowT_check2 || Date.now() - _nowT_check2 > 500){
+    _nowT_check2 = Date.now();
     renderProfile();
   }
+}
   updateMusicSpeed();
 }
 
@@ -1522,7 +1532,10 @@ if(dx !== 0 || dy !== 0){
   if(gameState.autoStarted) updateNumberEntity(delta);
   checkAchievements();
   updateCamera();
+  if(!_peersT || Date.now() - _peersT > 100){
+  _peersT = Date.now();
   renderPeers();
+}
   updateUI();
   requestAnimationFrame(gameLoop);
 }
