@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>挂机数字游戏</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;background:#1a1a2e;color:#eee;height:100vh;width:100vw;transition:background .5s}
+body.light{background:#f0f0f5;color:#222}
+#world{position:absolute;top:0;left:0;width:4000px;height:4000px;transform-origin:0 0;background-image:linear-gradient(rgba(78,205,196,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(78,205,196,.08) 1px,transparent 1px);background-size:100px 100px;border:2px solid rgba(78,205,196,.3)}
+body.light #world{background-image:linear-gradient(rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.06) 1px,transparent 1px);border-color:rgba(0,0,0,.2)}
+#main-number-box{position:absolute;width:200px;height:80px;border:3px solid #4ecdc4;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;color:#4ecdc4;background:rgba(78,205,196,.1);cursor:pointer;transform:translate(-50%,-50%)}
+#main-number-box:active{transform:translate(-50%,-50%) scale(.95)}
+#number-entity{position:absolute;width:600px;height:240px;border:6px solid #ff6b6b;border-radius:40px;display:none;align-items:center;justify-content:center;font-size:110px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.12);transform:translate(-50%,-50%);z-index:50;text-shadow:0 0 20px rgba(255,107,107,.8);animation:entityGlow 1.5s ease-in-out infinite}
+@keyframes entityGlow{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
+#title-display{position:fixed;transform:translate(-50%,-100%);font-size:22px;font-weight:bold;pointer-events:none;z-index:150;white-space:nowrap;text-shadow:0 0 8px currentColor}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes flow{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 8px currentColor)}50%{filter:drop-shadow(0 0 16px currentColor)}}
+@keyframes rainbow{0%{background-position:0% 50%}100%{background-position:400% 50%}}
+@keyframes superGlow{0%,100%{filter:drop-shadow(0 0 10px #ff00ff) drop-shadow(0 0 20px #00ffff)}50%{filter:drop-shadow(0 0 20px #ff00ff) drop-shadow(0 0 40px #00ffff)}}
+#hud{position:fixed;top:12px;left:12px;background:rgba(0,0,0,.6);padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6;z-index:100;min-width:120px}
+body.light #hud{background:rgba(255,255,255,.8)}
+#zoom-controls{position:fixed;left:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:100}
+.zoom-btn{width:50px;height:50px;border-radius:12px;border:none;background:#4ecdc4;color:#fff;font-size:28px;font-weight:bold;cursor:pointer}
+.zoom-btn:active{transform:scale(.9)}
+#joystick{position:fixed;left:30px;bottom:30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);z-index:100;touch-action:none}
+#joystick-knob{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#side-buttons{position:fixed;right:20px;bottom:30px;display:flex;flex-direction:column;gap:10px;z-index:100}
+.side-btn{padding:12px 20px;border-radius:12px;border:none;background:#4ecdc4;color:#fff;font-size:16px;cursor:pointer}
+.side-btn:active{transform:scale(.95)}
+#btn-crit{position:fixed;right:20px;bottom:180px;padding:10px 16px;border-radius:12px;border:none;background:#ffd700;color:#1a1a2e;font-size:14px;font-weight:bold;cursor:pointer;text-align:left;line-height:1.4;z-index:100;max-width:160px}
+#btn-crit:active{transform:scale(.95)}
+#btn-crit:disabled{background:#555;color:#888;cursor:not-allowed}
+#btn-crit small{display:block;font-size:11px;font-weight:normal;opacity:.8}
+.panel{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:200;display:none;overflow-y:auto;padding:20px;padding-top:60px}
+body.light .panel{background:rgba(240,240,245,.98)}
+.panel.show{display:block}
+.panel h2{color:#4ecdc4;margin-bottom:20px;font-size:24px}
+.close-btn{position:fixed;top:20px;right:20px;padding:10px 25px;border-radius:12px;border:none;background:#ff6b6b;color:#fff;font-size:16px;z-index:201}
+.progress-box{background:rgba(78,205,196,.15);padding:15px;border-radius:12px;margin-bottom:20px}
+.progress-bar{height:8px;background:rgba(255,255,255,.2);border-radius:4px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;background:#4ecdc4;border-radius:4px;transition:width .3s}
+.ach-item{display:flex;justify-content:space-between;padding:12px;margin-bottom:8px;background:rgba(255,255,255,.05);border-radius:10px;font-size:15px}
+.ach-item.done{color:#ffd700}
+.ach-item.locked{opacity:.5}
+.ach-item.clickable{cursor:pointer}
+.ach-item.equipped{border:2px solid currentColor}
+.profile-row{display:flex;justify-content:space-between;padding:12px;background:rgba(255,255,255,.05);border-radius:10px;margin-bottom:8px;font-size:15px}
+.profile-row.clickable{cursor:pointer}
+.float-text{position:fixed;pointer-events:none;font-weight:bold;font-size:20px;color:#fff;animation:floatUp 1s ease-out forwards;z-index:150;text-shadow:0 0 5px rgba(0,0,0,.8)}
+.float-text.crit{color:#ffd700;font-size:26px}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#4ecdc4;color:#fff;padding:12px 25px;border-radius:25px;font-size:15px;z-index:300;display:none;box-shadow:0 4px 15px rgba(0,0,0,.3)}
+#toast.show{display:block}
+#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,.5);font-size:18px;text-align:center;pointer-events:none;z-index:50}
+/* ===== 称号特效 ===== */
+@keyframes fxGlow1{0%,100%{text-shadow:0 0 6px currentColor}50%{text-shadow:0 0 16px currentColor,0 0 24px currentColor}}
+.fx-1{animation:fxGlow1 2.2s ease-in-out infinite}
+@keyframes fxPulse2{0%,100%{transform:translate(-50%,-100%) scale(1);text-shadow:0 0 4px currentColor}50%{transform:translate(-50%,-100%) scale(1.15);text-shadow:0 0 18px currentColor}}
+.fx-2{animation:fxPulse2 1.1s ease-in-out infinite}
+@keyframes flow3{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.fx-3{background:linear-gradient(90deg,#5d4037,#8d6e63,#d7a86e,#ffd54f,#ffecb3,#ffd54f,#5d4037);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow3 3s linear infinite;filter:drop-shadow(0 0 6px rgba(255,213,79,.5))}
+@keyframes flow4{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.fx-4{background:linear-gradient(90deg,#b388ff,#e1bee7,#ffffff,#b2ebf2,#00e5ff,#84ffff,#b388ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow4 3.5s linear infinite;filter:drop-shadow(0 0 8px rgba(179,136,255,.6))}
+@keyframes silverFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes halo5{0%{filter:drop-shadow(0 0 8px #ff004d) drop-shadow(0 0 16px #ff004d)}25%{filter:drop-shadow(0 0 8px #00e5ff) drop-shadow(0 0 16px #00e5ff)}50%{filter:drop-shadow(0 0 8px #4dff4d) drop-shadow(0 0 16px #4dff4d)}75%{filter:drop-shadow(0 0 8px #ff00d4) drop-shadow(0 0 16px #ff00d4)}100%{filter:drop-shadow(0 0 8px #ff004d) drop-shadow(0 0 16px #ff004d)}}
+.fx-5{background:linear-gradient(90deg,#4a5568,#a0aec0,#f7fafc,#e2e8f0,#718096,#edf2f7,#4a5568);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:silverFlow 4s linear infinite,halo5 5s linear infinite}
+@keyframes glitchShake{
+0%,100%{transform:translate(-50%,-100%)}
+20%{transform:translate(calc(-50% - 2px),calc(-100% + 1px))}
+40%{transform:translate(calc(-50% + 2px),calc(-100% - 1px))}
+60%{transform:translate(calc(-50% - 1px),calc(-100% - 2px))}
+80%{transform:translate(calc(-50% + 1px),calc(-100% + 2px))}
+}
+@keyframes glitchColor{
+0%,100%{text-shadow:2px 0 #ff2d55,-2px 0 #00c8ff}
+50%{text-shadow:-2px 0 #ff2d55,2px 0 #00c8ff}
+}
+.fx-6{;animation:glitchShake .3s steps(2) infinite,glitchColor .5s steps(2) infinite}
+@keyframes fullSpectrum{
+0%{background-position:0% 50%}
+100%{background-position:400% 50%}
+}
+.fx-7{background:linear-gradient(90deg,#ff0000,#ff8000,#ffff00,#00ff00,#00ffff,#0080ff,#8000ff,#ff00ff,#ff0000);background-size:400% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:fullSpectrum 4s linear infinite;filter:drop-shadow(0 0 10px rgba(255,255,255,.6))}
+#number-entity{position:absolute;width:600px;height:240px;border:4px solid #ff6b6b;border-radius:30px;display:none;align-items:center;justify-content:center;font-size:80px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.15);transform:translate(-50%,-50%);pointer-events:none;animation:entityPulse 1.5s ease-in-out infinite;z-index:5}
+@keyframes entityPulse{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
+</style>
+</head>
+<body>
+<div id="world">
+<div id="main-number-box">0</div>
+  <div id="number-entity">数字</div>
+</div>
+<div id="title-display"></div>
+
+<div id="hud">
+  <div>数字: <span id="hud-number">0</span></div>
+  <div>速率: <span id="hud-rate">0</span>/秒</div>
+  <div>倍率: ×<span id="hud-mult">1.00</span></div>
+  <div>暴击率: <span id="hud-crit">0.10</span>%</div>
+  <div>点击: <span id="hud-clicks">0</span></div>
+  <div>暴击: <span id="hud-crits">0</span></div>
+  <div>移动: <span id="hud-dist">0米</span></div>
+  <div>在线: <span id="hud-online">0秒</span></div>
+<div>量级: ×<span id="hud-scale">1.00</span></div>
+</div>
+
+<div id="zoom-controls">
+  <button class="zoom-btn" onclick="zoomIn()">+</button>
+  <button class="zoom-btn" onclick="zoomOut()">−</button>
+</div>
+
+<div id="joystick"><div id="joystick-knob"></div></div>
+
+<button id="btn-crit" onclick="upgradeCrit()">
+  暴击率 Lv.<span id="crit-lv">0</span>
+  <small>升级: <span id="crit-cost">1</span></small>
+</button>
+
+<div id="side-buttons">
+  <button class="side-btn" onclick="togglePanel('profile')">资料</button>
+  <button class="side-btn" onclick="togglePanel('achievements')">成就</button>
+  <button class="side-btn" onclick="toggleBg()">背景</button>
+</div>
+
+<div id="achievements-panel" class="panel">
+  <button class="close-btn" onclick="togglePanel('achievements')">关闭</button>
+  <h2>称号</h2>
+  <div id="title-ach-list" style="margin-bottom:20px"></div>
+  <h2 style="margin-top:30px">数字成就</h2>
+  <div id="num-progress" class="progress-box"></div>
+  <div id="num-ach-list"></div>
+  <h2 style="margin-top:30px">在线成就</h2>
+  <div id="online-progress" class="progress-box"></div>
+  <div id="online-ach-list"></div>
+  <h2 style="margin-top:30px">移动成就</h2>
+  <div id="dist-progress" class="progress-box"></div>
+  <div id="dist-ach-list"></div>
+  <h2 style="margin-top:30px">手速成就</h2>
+  <div id="speed-ach-list"></div>
+  <h2 style="margin-top:30px">时间段成就</h2>
+  <div id="time-ach-list"></div>
+  <h2 style="margin-top:30px">暴击成就</h2>
+  <div id="crit-ach-list"></div>
+  <h2 style="margin-top:30px">数字成就</h2>
+  <div id="number-ach-list"></div>
+</div>
+<div id="profile-panel" class="panel">
+  <button class="close-btn" onclick="togglePanel('profile')">关闭</button>
+  <h2>个人资料</h2>
+  <div id="profile-list"></div>
+  <button class="side-btn" style="background:#4ecdc4;margin-top:20px;width:100%" onclick="exportSave()">导出存档</button>
+<button class="side-btn" style="background:#4ecdc4;margin-top:10px;width:100%" onclick="importSave()">导入存档</button>
+  <button class="side-btn" style="background:#ff6b6b;margin-top:20px;width:100%" onclick="resetGame()">重置存档</button>
+</div>
+
+<div id="toast"></div>
+<div id="hint">点击数字开始</div>
+
+<script>
+// ================= 数值表 =================
+var NUM_ACH = (function(){
+  var arr = [10];
+  var val = 10, gap = 10;
+  for(var i=1; i<166; i++){
+    if(i < 20){
+      val *= 2;
+      gap = val - arr[i-1];
+    } else if(val < 1e10){
+  gap *= 1.12;
+  val += Math.round(gap);
+} else {
+  gap *= 1.2345;
+  val += Math.round(gap);
+}
+    arr.push(val);
+  }
+  return arr;
+})();
+
+var ONLINE_ACH = [60,300,900,1800,3600,7200,14400,28800,86400,172800,345600,604800,1209600,2419200,3888000,5184000,7776000,10368000,12960000,15552000,18144000,20736000,23328000,25920000,28512000,31536000,36720000,41904000,47088000,52272000,57456000,62640000,67824000,73008000,78192000,82080000,86400000];
+
+var DIST_ACH = [1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10];
+
+var SPEED_ACH = [
+  {name:"手速惊人", clicks:10},
+  {name:"世界级水平", clicks:100},
+  {name:"你开挂了吧", clicks:1000},
+  {name:"你真厉害，世界上最强大的连点器", clicks:10000}
+];
+
+var TIME_ACH = ["午夜守夜人","夜猫子","失眠患者","凌晨三点的秘密","黎明前的黑暗","熬夜冠军","早安，世界","晨练时间","打工人上线","一日之计在于晨","上午好","快吃饭了","干饭人","午后时光","犯困时间","下午茶","夕阳西下","下班倒计时","晚饭时间","黄金时段","夜生活开始","晚间娱乐","该睡觉了","最后的一小时"];
+
+var CRIT_ACH = [
+  {name:"幸运一击", count:1},
+  {name:"欧皇", count:10},
+  {name:"欧皇中的欧皇", count:100},
+  {name:"天选之子", count:1000},
+  {name:"暴击之神", count:10000}
+];
+var NUMBER_ACH = [
+  {name:"数字被新手打败", count:10, mult:1.1225},
+  {name:"数字被困难打败", count:50, mult:1.1225},
+  {name:"数字被灾难打败", count:250, mult:1.1225},
+  {name:"数字被极致打败", count:1250, mult:1.1225},
+  {name:"数字被虚无打败", count:6250, mult:1.1225},
+  {name:"数字被超越打败", count:31250, mult:1.1225}
+];
+
+var TITLE_ACH = [
+  {name:"新手", clicks:0, mult:1.00, color:"#9e9e9e"},
+  {name:"毫不费力", clicks:50, mult:1.10, color:"#c8e6c9"},
+  {name:"简单", clicks:300, mult:1.25, color:"#81c784"},
+  {name:"中等", clicks:1500, mult:1.50, color:"#4fc3f7"},
+  {name:"困难", clicks:6000, mult:1.80, color:"#29b6f6"},
+  {name:"挑战", clicks:20000, mult:2.20, color:"#7986cb"},
+  {name:"无情", clicks:60000, mult:2.70, color:"#ba68c8"},
+  {name:"极端", clicks:150000, mult:3.30, color:"#42a5f5"},
+  {name:"不可能", clicks:400000, mult:4.00, color:"#1a1a1a"},
+  {name:"噩梦", clicks:1000000, mult:5.00, color:"#9575cd"},
+  {name:"绝望", clicks:1500000, mult:5.50, color:"#1a237e"},
+  {name:"灾难", clicks:2500000, mult:6.20, color:"#b0a8a0"},
+  {name:"深渊", clicks:3500000, mult:6.80, color:"#5d4037"},
+  {name:"大师", clicks:5000000, mult:7.70, color:"#ffd54f"},
+  {name:"极致", clicks:10000000, mult:9.50, color:"#e5e4e2"},
+  {name:"混沌", clicks:15000000, mult:12.00, color:"#b388ff"},
+  {name:"永恒", clicks:28000000, mult:19.00, color:"#00e5ff"},
+  {name:"虚无", clicks:50000000, mult:25.00, color:"#ffffff"},
+  {name:"超维", clicks:75000000, mult:29.00, color:"#7c4dff"},
+  {name:"希望", clicks:99000000, mult:33.00, color:"#ff7a45"},
+  {name:"超越", clicks:122222222, mult:39.00, color:"#ff00ff"}
+];
+
+// ================= 游戏状态 =================
+var SAVE_KEY = 'idleNumberGame_v7';
+var WORLD_SIZE = 4000;
+
+var gameState = {
+  number: 0,
+  totalNumber: 0,
+  onlineSeconds: 0,
+  realOnlineSeconds: 0,
+  numAchCount: 0,
+  onlineAchCount: 0,
+  distAchCount: 0,
+  totalDistance: 0,
+  speedAchDone: [false,false,false,false],
+  timeAchDone: new Array(24).fill(false),
+  critAchDone: [false,false,false,false,false],
+  critStreak: 0,
+  maxCritStreak: 0,
+  totalClicks: 0,
+  totalCrits: 0,
+  offlineLevel: 0,
+  critLevel: 0,
+  moveLevel: 0,
+  titleUnlocked: 0,
+  titleEquipped: 0,
+  lastSaveTime: Date.now(),
+  clickTimestamps: [],
+  autoStarted: false,
+  lightMode: false,
+  zoom: 1,
+  playerX: WORLD_SIZE/2,
+  playerY: WORLD_SIZE/2,
+  autoMove: true,
+  bgmOn: true,
+  bigNumFormat: false,
+autoClickLevel: 0,
+numberCatchCount: 0,
+  numberAchCount: 0
+};
+
+// ================= 工具函数 =================
+var BIG_UNITS = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function formatNumber(n){
+  n = Math.floor(n);
+  if(!gameState.bigNumFormat || n < 1e6){
+    return n.toLocaleString('en-US');
+  }
+  var tier = Math.floor(Math.log10(n) / 3);
+  if(tier >= BIG_UNITS.length) tier = BIG_UNITS.length - 1;
+  var scaled = n / Math.pow(10, tier * 3);
+  return scaled.toFixed(2) + BIG_UNITS[tier];
+}
+
+  function formatDistance(m){
+  return Math.floor(m).toLocaleString('en-US') + '米';
+}
+
+function formatTime(s){
+  s = Math.floor(s);
+  var d = Math.floor(s / 86400);
+  var h = Math.floor((s % 86400) / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  var out = '';
+  if(d > 0) out += d + 'd ';
+  if(d > 0 || h > 0) out += h + 'h ';
+  if(d > 0 || h > 0 || m > 0) out += m + 'm';
+  out += sec + 's';
+  return out.trim();
+}
+
+function getNumMultiplier(){
+  return Math.pow(1.1, gameState.numAchCount);
+}
+
+function getOnlineMultiplier(){
+  return Math.pow(1.15, gameState.onlineAchCount);
+}
+
+function getDistMultiplier(){
+  return Math.pow(1.5, gameState.distAchCount);
+}
+function getCritAchMultiplier(){
+  for(var i=0; i<gameState.critAchDone.length; i++){
+    if(!gameState.critAchDone[i]) return 1;
+  }
+  return 1.2;
+}
+function getSpeedMultiplier(){
+  for(var i=0; i<gameState.speedAchDone.length; i++){
+    if(!gameState.speedAchDone[i]) return 1;
+  }
+  return 1.1;
+}
+
+function getTitleMultiplier(){
+  return TITLE_ACH[gameState.titleEquipped].mult;
+}
+
+function getNumberMultiplier(){
+  var m = 1;
+  for(var i=0; i<gameState.numberAchCount; i++){
+    m *= NUMBER_ACH[i].mult;
+  }
+  return m;
+}
+function getNumberMultiplierAt(index){
+  var m = 1;
+  for(var i=0; i<=index; i++){
+    m *= NUMBER_ACH[i].mult;
+  }
+  return m;
+}
+
+function getScaleMultiplier(){
+  var n = gameState.number;
+  if(n < 10) return 1;
+  var tier = Math.log10(n);
+  return 1 + tier * 0.1;
+}
+function getTotalMultiplier(){
+  return getNumMultiplier() * getOnlineMultiplier() * getDistMultiplier() * getTitleMultiplier() * getNumberMultiplier() * 
+  getCritAchMultiplier() * getSpeedMultiplier() * getScaleMultiplier();
+}
+
+function getAutoClickLevel(){
+  var n = gameState.totalNumber;
+  if(n >= 1e10) return 2;
+  if(n >= 1e9) return 1;
+  return 0;
+}
+
+function getAutoClickRate(){
+  return getAutoClickLevel();
+}
+
+function getRate(){
+  return 10 * getTotalMultiplier()
+}
+
+function getClickValue(){
+  return getRate() * 0.1;
+}
+
+function getCritRate(){
+  return 0.001 + gameState.critLevel * 0.001;
+}
+
+function getMoveSpeed(){
+  return 150 + gameState.moveLevel * 10;
+}
+function getMoveCost(){
+  return 1e10 * Math.pow(5, gameState.moveLevel);
+}
+
+function getCritCost(){
+  return Math.pow(2, gameState.critLevel);
+}
+
+function getOfflineCap(){
+  if(gameState.offlineLevel === 0) return 0;
+  return 12 + (gameState.offlineLevel - 1) * 2;
+}
+
+function getOfflineNextReq(){
+  return 10000 * Math.pow(5, gameState.offlineLevel);
+}
+
+// ================= 暴击升级 =================
+function checkMoveUpgrade(){
+  if(gameState.moveLevel >= 5) return;
+  var cost = getMoveCost();
+  if(gameState.totalNumber >= cost){
+    gameState.moveLevel++;
+    showToast('🏃 移速提升！总速度 ' + (getMoveSpeed() + 100));
+    playSound('achieve');
+    saveGame();
+  }
+}
+function upgradeCrit(){
+  var cost = getCritCost();
+  if(gameState.number < cost) return;
+  gameState.number -= cost;
+  gameState.critLevel++;
+  showToast('暴击率升级！当前 ' + (getCritRate()*100).toFixed(2) + '%');
+  playSound('crit');
+  updateUI();
+  saveGame();
+}
+
+// ================= 数字实体 =================
+var numberEntity = {
+  x: 0, y: 0,
+  dx: 0, dy: 0,
+  alive: false,
+  respawnAt: 0
+};
+
+function spawnNumberEntity(){
+  var margin = 400;
+  var tries = 0;
+  while(tries < 20){
+    var x = margin + Math.random() * (WORLD_SIZE - margin * 2);
+    var y = margin + Math.random() * (WORLD_SIZE - margin * 2);
+    var dist = Math.sqrt(Math.pow(x - gameState.playerX, 2) + Math.pow(y - gameState.playerY, 2));
+    if(dist > 600){
+      numberEntity.x = x;
+      numberEntity.y = y;
+      break;
+    }
+    tries++;
+  }
+  if(tries >= 20){
+    numberEntity.x = margin + Math.random() * (WORLD_SIZE - margin * 2);
+    numberEntity.y = margin + Math.random() * (WORLD_SIZE - margin * 2);
+  }
+  var angle = Math.random() * Math.PI * 2;
+  numberEntity.dx = Math.cos(angle);
+  numberEntity.dy = Math.sin(angle);
+  numberEntity.alive = true;
+  document.getElementById('number-entity').style.display = 'flex';
+}
+
+function updateNumberEntity(delta){
+  var el = document.getElementById('number-entity');
+  
+  if(!numberEntity.alive){
+    if(Date.now() >= numberEntity.respawnAt){
+      spawnNumberEntity();
+    } else {
+      el.style.display = 'none';
+    }
+    return;
+  }
+  
+  var speed = 280;
+  var px = gameState.playerX, py = gameState.playerY;
+  var ex = numberEntity.x, ey = numberEntity.y;
+  var distToPlayer = Math.sqrt(Math.pow(ex - px, 2) + Math.pow(ey - py, 2));
+  
+  // 800米内逃跑
+  if(distToPlayer < 800){
+    var awayX = (ex - px) / distToPlayer;
+    var awayY = (ey - py) / distToPlayer;
+    numberEntity.dx = awayX;
+    numberEntity.dy = awayY;
+  }
+  
+  var nx = ex + numberEntity.dx * speed * delta;
+  var ny = ey + numberEntity.dy * speed * delta;
+  
+  // 边界反弹
+  var margin = 300;
+  if(nx < margin || nx > WORLD_SIZE - margin){
+    numberEntity.dx *= -1;
+    nx = Math.max(margin, Math.min(WORLD_SIZE - margin, nx));
+  }
+  if(ny < margin || ny > WORLD_SIZE - margin){
+    numberEntity.dy *= -1;
+    ny = Math.max(margin, Math.min(WORLD_SIZE - margin, ny));
+  }
+  
+  numberEntity.x = nx;
+  numberEntity.y = ny;
+  
+  el.style.left = nx + 'px';
+  el.style.top = ny + 'px';
+  
+  // 碰撞检测
+  var catchDist = Math.sqrt(Math.pow(nx - px, 2) + Math.pow(ny - py, 2));
+  if(catchDist < 350){
+    catchNumberEntity();
+  }
+}
+
+function catchNumberEntity(){
+  numberEntity.alive = false;
+  numberEntity.respawnAt = Date.now() + 3000;
+  document.getElementById('number-entity').style.display = 'none';
+  
+  gameState.numberCatchCount++;
+  
+  // 奖励当前数值的0.5%
+  var bonus = gameState.number * 0.002;
+  if(bonus > 0){
+    gameState.number += bonus;
+    gameState.totalNumber += bonus;
+  }
+  
+  showToast('🎯 抓住了数字！+' + formatNumber(bonus));
+  playSound('achieve');
+  if(navigator.vibrate) navigator.vibrate(50);
+  
+  saveGame();
+}
+
+// ================= 点击处理 =================
+var lastClickTime = 0;
+var clickCountThisSecond = 0;
+var floatTextCount = 0;
+
+function doClick(clientX, clientY, isAuto){
+  var now = Date.now();
+  
+  if(!isAuto){
+    if(now - lastClickTime > 1000){
+      clickCountThisSecond = 0;
+      lastClickTime = now;
+    }
+    if(clickCountThisSecond >= 5) return;
+    clickCountThisSecond++;
+  }
+  
+  gameState.clickTimestamps.push(now);
+  
+  var gain = getClickValue();
+  var isCrit = Math.random() < getCritRate();
+  
+  if(isCrit){
+    gain *= 10;
+    gameState.critStreak++;
+    if(gameState.critStreak > gameState.maxCritStreak){
+      gameState.maxCritStreak = gameState.critStreak;
+    }
+    if(navigator.vibrate && !isAuto) navigator.vibrate(30);
+  } else {
+    gameState.critStreak = 0;
+  }
+  
+  gameState.number += gain;
+  gameState.totalNumber += gain;
+  gameState.totalClicks++;
+  if(isCrit) gameState.totalCrits++;
+  
+  if(!gameState.autoStarted && gameState.number >= 10){
+    gameState.autoStarted = true;
+    document.getElementById('hint').style.display = 'none';
+  }
+  
+  if(floatTextCount < 20){
+    floatTextCount++;
+    var ft = document.createElement('div');
+    ft.className = 'float-text' + (isCrit ? ' crit' : '');
+    ft.textContent = (isCrit ? '暴击! +' : '+') + formatNumber(gain);
+    ft.style.left = (clientX - 30) + 'px';
+    ft.style.top = (clientY - 30) + 'px';
+    document.body.appendChild(ft);
+    setTimeout(function(){ 
+      ft.remove(); 
+      floatTextCount--;
+    }, 1000);
+  }
+  
+  updateUI();
+}
+
+document.getElementById('main-number-box').addEventListener('click', function(e){
+  doClick(e.clientX, e.clientY, false);
+});
+
+// ================= 成就检查 =================
+function checkAchievements(){
+  while(gameState.numAchCount < NUM_ACH.length && gameState.totalNumber >= NUM_ACH[gameState.numAchCount]){
+    gameState.numAchCount++;
+    showToast('数字成就解锁！倍率 ×' + getNumMultiplier().toFixed(2));
+    playSound('achieve');
+  }
+  
+  while(gameState.onlineAchCount < ONLINE_ACH.length && gameState.onlineSeconds >= ONLINE_ACH[gameState.onlineAchCount]){
+    gameState.onlineAchCount++;
+    showToast('在线成就解锁！倍率 ×' + getOnlineMultiplier().toFixed(2));
+    playSound('achieve');
+  }
+  
+  while(gameState.distAchCount < DIST_ACH.length && gameState.totalDistance >= DIST_ACH[gameState.distAchCount]){
+    gameState.distAchCount++;
+    showToast('移动成就解锁！倍率 ×' + getDistMultiplier().toFixed(2));
+    playSound('achieve');
+  }
+  
+  var now = Date.now();
+  gameState.clickTimestamps = gameState.clickTimestamps.filter(function(t){ return now - t < 1000; });
+  
+  for(var i=0; i<SPEED_ACH.length; i++){
+    if(!gameState.speedAchDone[i] && gameState.totalClicks >= SPEED_ACH[i].clicks){
+      gameState.speedAchDone[i] = true;
+      showToast('🏆 ' + SPEED_ACH[i].name);
+      playSound('achieve');
+    }
+  }
+  
+  var hour = new Date().getHours();
+  if(!gameState.timeAchDone[hour]){
+    gameState.timeAchDone[hour] = true;
+    showToast('🕐 ' + TIME_ACH[hour]);
+  }
+  
+  for(var i=0; i<CRIT_ACH.length; i++){
+    if(!gameState.critAchDone[i] && gameState.totalCrits >= CRIT_ACH[i].count){
+      gameState.critAchDone[i] = true;
+      showToast('💥 ' + CRIT_ACH[i].name);
+      playSound('achieve');
+    }
+  }
+  while(gameState.numberAchCount < NUMBER_ACH.length && gameState.numberCatchCount >= NUMBER_ACH[gameState.numberAchCount].count){
+    gameState.numberAchCount++;
+    showToast('🏆 ' + NUMBER_ACH[gameState.numberAchCount-1].name + '！倍率 ×' + getNumberMultiplier().toFixed(2));
+    playSound('title');
+  }
+  var newAutoLevel = getAutoClickLevel();
+if(newAutoLevel > gameState.autoClickLevel){
+  gameState.autoClickLevel = newAutoLevel;
+  showToast('⚡ 自动点击升级！+' + newAutoLevel + '/秒');
+  playSound('achieve');
+}
+  while(gameState.totalNumber >= getOfflineNextReq()){
+    gameState.offlineLevel++;
+    showToast('⚡ 离线收益升级！上限 ' + getOfflineCap() + ' 小时');
+  }
+
+  while(gameState.titleUnlocked < TITLE_ACH.length-1 && gameState.totalClicks >= TITLE_ACH[gameState.titleUnlocked+1].clicks){
+    gameState.titleUnlocked++;
+    gameState.titleEquipped = gameState.titleUnlocked;
+    showToast('🎖 新称号：' + TITLE_ACH[gameState.titleUnlocked].name);
+    playSound('title');
+  }
+  checkMoveUpgrade();
+}
+
+// ================= UI更新 =================
+function updateUI(){
+  document.getElementById('hud-number').textContent = formatNumber(gameState.number);
+  document.getElementById('hud-rate').textContent = formatNumber(getRate());
+  document.getElementById('hud-mult').textContent = formatNumber(getTotalMultiplier());
+  document.getElementById('hud-crit').textContent = (getCritRate()*100).toFixed(2);
+  document.getElementById('hud-clicks').textContent = formatNumber(gameState.totalClicks);
+  document.getElementById('hud-crits').textContent = formatNumber(gameState.totalCrits);
+  document.getElementById('hud-dist').textContent = formatDistance(gameState.totalDistance);
+  document.getElementById('hud-online').textContent = formatTime(gameState.onlineSeconds);
+  document.getElementById('hud-scale').textContent = getScaleMultiplier().toFixed(2);
+  
+  var box = document.getElementById('main-number-box');
+  box.textContent = formatNumber(gameState.number);
+  
+  var len = formatNumber(gameState.number).length;
+  if(len <= 5) box.style.fontSize = '36px';
+  else if(len <= 8) box.style.fontSize = '28px';
+  else if(len <= 11) box.style.fontSize = '22px';
+  else box.style.fontSize = '18px';
+
+  updateTitleDisplay();
+  
+  var critCost = getCritCost();
+  document.getElementById('crit-lv').textContent = gameState.critLevel;
+  document.getElementById('crit-cost').textContent = formatNumber(critCost);
+  document.getElementById('btn-crit').disabled = gameState.number < critCost;
+  
+  if(document.getElementById('achievements-panel').classList.contains('show')){
+    renderAchievements();
+  }
+  if(document.getElementById('profile-panel').classList.contains('show')){
+    renderProfile();
+  }
+  updateMusicSpeed();
+}
+
+// ================= 称号显示（特效） =================
+function updateTitleDisplay(){
+  var el = document.getElementById('title-display');
+  var box = document.getElementById('main-number-box');
+  var r = box.getBoundingClientRect();
+  var t = TITLE_ACH[gameState.titleEquipped];
+  var m = t.mult;
+
+  el.style.background = '';
+  el.style.padding = '';
+  el.style.borderRadius = '';
+  el.style.textShadow = '';
+  el.style.color = '';
+  el.className = '';
+
+  el.textContent = t.name;
+  el.style.left = (r.left + r.width/2) + 'px';
+  el.style.top = (r.top - 8) + 'px';
+
+if(m >= 35){
+  el.className = 'fx-7';
+} else if(m >= 28){
+  el.className = 'fx-6';
+  } else if(m >= 20){
+  el.className = 'fx-5';
+  } else if(m >= 12){
+    el.className = 'fx-4';
+  } else if(m >= 9.5){
+    el.className = 'fx-3';
+  } else if(m >= 4){
+    el.className = 'fx-2';
+    el.style.color = t.color;
+  } else if(m >= 2){
+    el.className = 'fx-1';
+    el.style.color = t.color;
+  } else {
+    el.style.color = t.color;
+  }
+
+  if(t.name === "不可能"){
+    el.style.background = "rgba(255,255,255,.9)";
+    el.style.padding = "3px 12px";
+    el.style.borderRadius = "8px";
+  }
+}
+function getTitleFxClass(i){
+  var m = TITLE_ACH[i].mult;
+  if(m >= 35) return 'fx-7';
+  if(m >= 28) return 'fx-6';
+  if(m >= 20) return 'fx-5';
+  if(m >= 9.5) return 'fx-3';
+  if(m >= 4) return 'fx-2';
+  if(m >= 2) return 'fx-1';
+  return '';
+}
+function equipTitle(i){
+  if(i > gameState.titleUnlocked) return;
+  gameState.titleEquipped = i;
+  saveGame();
+  renderAchievements();
+  updateUI();
+  showToast('已装备称号：' + TITLE_ACH[i].name);
+}
+
+function renderTitleAch(){
+  var html = '';
+  for(var i=0; i<TITLE_ACH.length; i++){
+    var un = i <= gameState.titleUnlocked;
+    var eq = i === gameState.titleEquipped;
+    html += '<div class="ach-item ' + (un ? 'done clickable' : 'locked') + (eq ? ' equipped' : '') + '" ' +
+      (un ? 'onclick="equipTitle(' + i + ')"' : '') + '>' +
+      '<span class="' + (un ? getTitleFxClass(i) : '') + '" style="color:' + TITLE_ACH[i].color + '">' + TITLE_ACH[i].name + (eq ? ' ✓' : '') + '</span>' +
+      '<span>' + formatNumber(TITLE_ACH[i].clicks) + '次 · ×' + TITLE_ACH[i].mult.toFixed(2) + '</span></div>';
+  }
+  document.getElementById('title-ach-list').innerHTML = html;
+}
+
+// ================= 成就面板 =================
+function renderAchievements(){
+  renderTitleAch();
+
+  var nextNum = gameState.numAchCount < NUM_ACH.length ? NUM_ACH[gameState.numAchCount] : null;
+  var prevNum = gameState.numAchCount > 0 ? NUM_ACH[gameState.numAchCount-1] : 0;
+  var progress = nextNum ? ((gameState.totalNumber - prevNum) / (nextNum - prevNum) * 100) : 100;
+  progress = Math.min(100, Math.max(0, progress));
+  
+  document.getElementById('num-progress').innerHTML = 
+    '目标数值: <b style="color:#ffd700">' + (nextNum ? formatNumber(nextNum) : '已全部解锁') + '</b><br>' +
+    '当前倍率: ×' + getNumMultiplier().toFixed(2) + (nextNum ? ' → 下一级: ×' + Math.pow(1.1, gameState.numAchCount+1).toFixed(2) : '') + '<br>' +
+    '进度: ' + progress.toFixed(1) + '%' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+  
+  var html = '';
+  for(var i=0; i<NUM_ACH.length; i++){
+    var done = i < gameState.numAchCount;
+    var numStr = formatNumber(NUM_ACH[i]);
+    var fs = numStr.length > 24 ? '10px' : numStr.length > 18 ? '11px' : numStr.length > 14 ? '12px' : numStr.length > 10 ? '13px' : '15px';
+    html += '<div class="ach-item ' + (done ? 'done' : 'locked') + '">' +
+      '<span style="font-size:' + fs + '">' + numStr + '</span>' +
+      '<span>×' + Math.pow(1.1, i+1).toFixed(2) + '</span></div>';
+  }
+  document.getElementById('num-ach-list').innerHTML = html;
+  
+  var nextOnline = gameState.onlineAchCount < ONLINE_ACH.length ? ONLINE_ACH[gameState.onlineAchCount] : null;
+  var prevOnline = gameState.onlineAchCount > 0 ? ONLINE_ACH[gameState.onlineAchCount-1] : 0;
+  var onlineProgress = nextOnline ? ((gameState.onlineSeconds - prevOnline) / (nextOnline - prevOnline) * 100) : 100;
+  onlineProgress = Math.min(100, Math.max(0, onlineProgress));
+  
+  document.getElementById('online-progress').innerHTML = 
+    '目标时长: <b style="color:#ffd700">' + (nextOnline ? formatTime(nextOnline) : '已全部解锁') + '</b><br>' +
+    '当前倍率: ×' + getOnlineMultiplier().toFixed(2) + (nextOnline ? ' → 下一级: ×' + Math.pow(1.15, gameState.onlineAchCount+1).toFixed(2) : '') + '<br>' +
+    '进度: ' + onlineProgress.toFixed(1) + '%' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + onlineProgress + '%"></div></div>';
+  
+  html = '';
+  for(var i=0; i<ONLINE_ACH.length; i++){
+    var done = i < gameState.onlineAchCount;
+    html += '<div class="ach-item ' + (done ? 'done' : 'locked') + '">' +
+      '<span>' + formatTime(ONLINE_ACH[i]) + '</span>' +
+      '<span>×' + Math.pow(1.15, i+1).toFixed(2) + '</span></div>';
+  }
+  document.getElementById('online-ach-list').innerHTML = html;
+  
+  var nextDist = gameState.distAchCount < DIST_ACH.length ? DIST_ACH[gameState.distAchCount] : null;
+  var prevDist = gameState.distAchCount > 0 ? DIST_ACH[gameState.distAchCount-1] : 0;
+  var distProgress = nextDist ? ((gameState.totalDistance - prevDist) / (nextDist - prevDist) * 100) : 100;
+  distProgress = Math.min(100, Math.max(0, distProgress));
+  
+  document.getElementById('dist-progress').innerHTML = 
+    '目标距离: <b style="color:#ffd700">' + (nextDist ? formatDistance(nextDist) : '已全部解锁') + '</b><br>' +
+    '当前倍率: ×' + getDistMultiplier().toFixed(2) + (nextDist ? ' → 下一级: ×' + Math.pow(1.5, gameState.distAchCount+1).toFixed(2) : '') + '<br>' +
+    '进度: ' + distProgress.toFixed(1) + '%' +
+    '<div class="progress-bar"><div class="progress-fill" style="width:' + distProgress + '%"></div></div>';
+  
+  html = '';
+  for(var i=0; i<DIST_ACH.length; i++){
+    var done = i < gameState.distAchCount;
+    html += '<div class="ach-item ' + (done ? 'done' : 'locked') + '">' +
+      '<span>' + formatDistance(DIST_ACH[i]) + '</span>' +
+      '<span>×' + Math.pow(1.5, i+1).toFixed(2) + '</span></div>';
+  }
+  document.getElementById('dist-ach-list').innerHTML = html;
+  
+
+var speedAllDone = gameState.speedAchDone.every(function(v){ return v; });
+  html = '';
+  for(var i=0; i<SPEED_ACH.length; i++){
+    html += '<div class="ach-item ' + (gameState.speedAchDone[i] ? 'done' : 'locked') + '">' +
+      '<span>' + SPEED_ACH[i].name + '</span>' +
+      '<span>' + (gameState.speedAchDone[i] ? '✓' : formatNumber(SPEED_ACH[i].clicks) + '次') + '</span></div>';
+  }
+  html += '<div class="ach-item ' + (speedAllDone ? 'done' : 'locked') + '" style="border:1px dashed rgba(255,255,255,.3)">' +
+    '<span>全部完成奖励</span>' +
+    '<span>×1.10</span></div>';
+  document.getElementById('speed-ach-list').innerHTML = html;
+  html = '';
+  for(var i=0; i<24; i++){
+    html += '<div class="ach-item ' + (gameState.timeAchDone[i] ? 'done' : 'locked') + '">' +
+      '<span>' + i + '点 - ' + TIME_ACH[i] + '</span>' +
+      '<span>' + (gameState.timeAchDone[i] ? '✓' : '🔒') + '</span></div>';
+  }
+  document.getElementById('time-ach-list').innerHTML = html;
+  
+var critAllDone = gameState.critAchDone.every(function(v){ return v; });
+html = '';
+for(var i=0; i<CRIT_ACH.length; i++){
+  html += '<div class="ach-item ' + (gameState.critAchDone[i] ? 'done' : 'locked') + '">' +
+    '<span>' + CRIT_ACH[i].name + '</span>' +
+    '<span>' + (gameState.critAchDone[i] ? '✓' : formatNumber(CRIT_ACH[i].count) + '次') + '</span></div>';
+}
+html += '<div class="ach-item ' + (critAllDone ? 'done' : 'locked') + '" style="border:1px dashed rgba(255,255,255,.3)">' +
+  '<span>全部完成奖励</span>' +
+  '<span>×1.20</span></div>';
+document.getElementById('crit-ach-list').innerHTML = html;
+
+  html = '';
+  for(var i=0; i<NUMBER_ACH.length; i++){
+    var done = i < gameState.numberAchCount;
+    html += '<div class="ach-item ' + (done ? 'done' : 'locked') + '">' +
+      '<span>' + NUMBER_ACH[i].name + '</span>' +
+'<span>' + (done ? '×' + getNumberMultiplierAt(i).toFixed(2) : '抓住' + formatNumber(NUMBER_ACH[i].count) + '次') + '</span></div>';
+  }
+  document.getElementById('number-ach-list').innerHTML = html;
+}
+
+// ================= 个人资料 =================
+function renderProfile(){
+  var html = '';
+  var t = TITLE_ACH[gameState.titleEquipped];
+  html += '<div class="profile-row"><span>当前称号</span><span style="color:' + t.color + '">' + t.name + '</span></div>';
+  html += '<div class="profile-row"><span>称号倍率</span><span>×' + t.mult.toFixed(2) + '</span></div>';
+  html += '<div class="profile-row"><span>累计数值</span><span>' + formatNumber(gameState.totalNumber) + '</span></div>';
+  html += '<div class="profile-row"><span>累计点击</span><span>' + formatNumber(gameState.totalClicks) + '</span></div>';
+  html += '<div class="profile-row"><span>累计暴击</span><span>' + formatNumber(gameState.totalCrits) + '</span></div>';
+  html += '<div class="profile-row"><span>最高连击</span><span>' + formatNumber(gameState.maxCritStreak) + '</span></div>';
+  html += '<div class="profile-row"><span>累计距离</span><span>' + formatDistance(gameState.totalDistance) + '</span></div>';
+  html += '<div class="profile-row"><span>在线时长</span><span>' + formatTime(gameState.onlineSeconds) + '</span></div>';
+  html += '<div class="profile-row"><span>真正在线</span><span>' + formatTime(gameState.realOnlineSeconds) + '</span></div>';
+  html += '<div class="profile-row"><span>自动点击</span><span>+' + getAutoClickRate() + '/秒</span></div>';
+  html += '<div class="profile-row"><span>抓住数字</span><span>' + formatNumber(gameState.numberCatchCount) + '次</span></div>';
+  html += '<div class="profile-row"><span>暴击等级</span><span>' + gameState.critLevel + '</span></div>';
+  html += '<div class="profile-row"><span>离线收益等级</span><span>' + gameState.offlineLevel + '</span></div>';
+  html += '<div class="profile-row clickable" onclick="toggleAutoMove()"><span>自动绕圈</span><span>' + (gameState.autoMove ? '开' : '关') + '</span></div>';
+  html += '<div class="profile-row clickable" onclick="toggleBigNum()"><span>大数缩写</span><span>' + (gameState.bigNumFormat ? '开' : '关') + '</span></div>';
+  html += '<div class="profile-row clickable" onclick="toggleBgm()"><span>背景音乐</span><span>' + (gameState.bgmOn ? '开' : '关') + '</span></div>';
+  html += '<div class="profile-row clickable" onclick="cycleTier()"><span>音乐档位</span><span>' + (manualTier < 0 ? '自动' : manualTier) + '</span></div>';
+  document.getElementById('profile-list').innerHTML = html;
+}
+
+function toggleAutoMove(){
+  gameState.autoMove = !gameState.autoMove;
+  renderProfile();
+  showToast(gameState.autoMove ? '自动绕圈已开启' : '自动绕圈已关闭');
+}
+
+function toggleBigNum(){
+  gameState.bigNumFormat = !gameState.bigNumFormat;
+  renderProfile();
+  showToast(gameState.bigNumFormat ? '大数缩写已开启' : '大数缩写已关闭');
+}
+
+function toggleBgm(){
+  gameState.bgmOn = !gameState.bgmOn;
+  if(gameState.bgmOn){
+    startBGM();
+  } else {
+    stopBGM();
+  }
+  saveGame();
+  showToast(gameState.bgmOn ? '音乐已开启' : '音乐已关闭');
+}
+
+// ================= 背景切换 =================
+function toggleBg(){
+  gameState.lightMode = !gameState.lightMode;
+  if(gameState.lightMode){
+    document.body.classList.add('light');
+  } else {
+    document.body.classList.remove('light');
+  }
+  saveGame();
+  showToast(gameState.lightMode ? '浅色模式' : '深色模式');
+}
+
+// ================= 面板切换 =================
+function togglePanel(name){
+  var el = document.getElementById(name + '-panel');
+  if(!el) return;
+  var isOpen = el.classList.contains('show');
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('show'); });
+  if(!isOpen){
+    el.classList.add('show');
+    if(name === 'profile') renderProfile();
+    if(name === 'achievements') renderAchievements();
+  }
+}
+
+// ================= 提示框 =================
+var toastTimer = null;
+function showToast(msg){
+  var toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){
+    toast.classList.remove('show');
+  }, 2000);
+}
+// ================= 大数动态音乐 =================
+var bgmCtx = null;
+var bgmTimer = null;
+var bgmStep = 0;
+var currentTier = -1;
+var manualTier = -1;
+
+var SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+function getMusicTier(){
+  if(manualTier >= 0) return manualTier;
+  var n = gameState.totalNumber;
+  if(n < 1e4) return 0;
+  if(n < 1e6) return 1;
+  if(n < 1e9) return 2;
+  if(n < 1e12) return 3;
+  if(n < 1e15) return 4;
+  return 5;
+}
+
+function cycleTier(){
+  manualTier = (manualTier + 1) % 6;
+  currentTier = -1;
+  updateMusicSpeed();
+  showToast(manualTier === 0 ? '档位：0（自动）' : '档位：' + manualTier);
+}
+
+var TIER_CONFIG = [
+  { speed: 800, pitch: 0,  melody: true,  bass: false, drum: false, chord: false, arp: false },
+  { speed: 600, pitch: 2,  melody: true,  bass: true,  drum: false, chord: false, arp: false },
+  { speed: 450, pitch: 4,  melody: true,  bass: true,  drum: true,  chord: false, arp: false },
+  { speed: 320, pitch: 7,  melody: true,  bass: true,  drum: true,  chord: true,  arp: false },
+  { speed: 220, pitch: 10, melody: true,  bass: true,  drum: true,  chord: true,  arp: true  },
+  { speed: 140, pitch: 14, melody: true,  bass: true,  drum: true,  chord: true,  arp: true  }
+];
+
+function playTone(freq, type, vol, duration, delay){
+  if(!bgmCtx) return;
+  var now = bgmCtx.currentTime + (delay || 0);
+  var osc = bgmCtx.createOscillator();
+  var gain = bgmCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(gain);
+  gain.connect(bgmCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function playMusicStep(){
+  if(!bgmCtx || !gameState.bgmOn) return;
+  
+  var tier = getMusicTier();
+  var cfg = TIER_CONFIG[tier];
+  var pitchRatio = Math.pow(2, cfg.pitch / 12);
+  
+  if(cfg.melody){
+    var noteIdx = bgmStep % SCALE.length;
+    playTone(SCALE[noteIdx] * pitchRatio, 'sine', 0.05, cfg.speed / 1000 * 0.8);
+  }
+  
+  if(cfg.bass && bgmStep % 2 === 0){
+    var bassNote = SCALE[(bgmStep / 2) % 4] / 2 * pitchRatio;
+    playTone(bassNote, 'triangle', 0.04, cfg.speed / 1000 * 1.8);
+  }
+  
+  if(cfg.drum && bgmStep % 2 === 1){
+    var bufferSize = Math.floor(bgmCtx.sampleRate * 0.1);
+    var buffer = bgmCtx.createBuffer(1, bufferSize, bgmCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for(var i = 0; i < bufferSize; i++){
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+    }
+    var noise = bgmCtx.createBufferSource();
+    noise.buffer = buffer;
+    var drumGain = bgmCtx.createGain();
+    drumGain.gain.value = 0.06;
+    noise.connect(drumGain);
+    drumGain.connect(bgmCtx.destination);
+    noise.start();
+  }
+  
+  if(cfg.chord && bgmStep % 4 === 0){
+    var root = SCALE[0] * pitchRatio;
+    playTone(root * 1.25, 'sine', 0.03, cfg.speed / 1000 * 3, 0);
+    playTone(root * 1.5, 'sine', 0.03, cfg.speed / 1000 * 3, 0.05);
+  }
+  
+  if(cfg.arp){
+    var base = SCALE[bgmStep % SCALE.length] * pitchRatio * 2;
+    playTone(base, 'square', 0.02, 0.1, 0);
+    playTone(base * 1.25, 'square', 0.02, 0.1, 0.05);
+    playTone(base * 1.5, 'square', 0.02, 0.1, 0.1);
+  }
+  
+  bgmStep++;
+}
+
+function updateMusicSpeed(){
+  var tier = getMusicTier();
+  if(tier !== currentTier){
+    currentTier = tier;
+  }
+}
+
+function scheduleNextStep(){
+  if(!bgmTimer) return;
+  var tier = getMusicTier();
+  var speed = TIER_CONFIG[tier].speed;
+  bgmTimer = setTimeout(function(){
+    playMusicStep();
+    scheduleNextStep();
+  }, speed);
+}
+
+function startBGM(){
+  if(bgmCtx && bgmCtx.state !== 'closed') return;
+  try{
+    bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
+    currentTier = getMusicTier();
+    bgmTimer = 1;
+    scheduleNextStep();
+  }catch(e){}
+}
+
+function stopBGM(){
+  if(bgmTimer){ clearTimeout(bgmTimer); bgmTimer = null; }
+  if(bgmCtx){ bgmCtx.close(); bgmCtx = null; }
+  currentTier = -1;
+}
+// ================= 音效 =================
+function playSound(type){
+  if(!gameState.bgmOn || !bgmCtx) return;
+  var now = bgmCtx.currentTime;
+  var osc = bgmCtx.createOscillator();
+  var gain = bgmCtx.createGain();
+  osc.connect(gain);
+  gain.connect(bgmCtx.destination);
+  
+  if(type === 'crit'){
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1760, now + 0.1);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if(type === 'achieve'){
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.1);
+    osc.frequency.setValueAtTime(783.99, now + 0.2);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  } else if(type === 'title'){
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(783.99, now + 0.15);
+    osc.frequency.setValueAtTime(1046.5, now + 0.3);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.start(now);
+    osc.stop(now + 0.6);
+  } else {
+    osc.disconnect();
+    gain.disconnect();
+  }
+}
+
+// ================= 存档 =================
+function saveGame(){
+  gameState.lastSaveTime = Date.now();
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+  }catch(e){}
+}
+
+function loadGame(){
+  var data = null;
+  try{
+    data = localStorage.getItem(SAVE_KEY);
+  }catch(e){}
+  if(data){
+    var saved = JSON.parse(data);
+    Object.assign(gameState, saved);
+    
+    // 离线收益计算
+    var now = Date.now();
+    var offlineSeconds = (now - gameState.lastSaveTime) / 1000 - 300;
+    var cap = getOfflineCap() * 3600;
+    if(offlineSeconds < 0) offlineSeconds = 0;
+    if(offlineSeconds > cap) offlineSeconds = cap;
+    
+    if(offlineSeconds > 0 && gameState.offlineLevel > 0){
+      var gain = offlineSeconds * getRate()*0.5;
+      gameState.number += gain;
+      gameState.totalNumber += gain;
+      gameState.onlineSeconds += offlineSeconds;
+      setTimeout(function(){
+        showToast('离线收益：+' + formatNumber(gain));
+      }, 500);
+    }
+  }
+}
+function exportSave(){
+  var data = localStorage.getItem(SAVE_KEY);
+  if(!data){ showToast('没有存档'); return; }
+  
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.95);z-index:9999;display:flex;flex-direction:column;padding:20px;box-sizing:border-box';
+  
+  var title = document.createElement('div');
+  title.textContent = '存档代码（可滚动查看）';
+  title.style.cssText = 'color:#4ecdc4;font-size:16px;margin-bottom:10px';
+  
+  var ta = document.createElement('textarea');
+  ta.value = data;
+  ta.readOnly = true;
+  ta.style.cssText = 'flex:1;width:100%;background:#222;color:#eee;border:1px solid #4ecdc4;border-radius:8px;padding:10px;font-size:11px;font-family:monospace;resize:none';
+  
+  var btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:10px;margin-top:10px';
+  
+  var copyBtn = document.createElement('button');
+  copyBtn.textContent = '一键复制';
+  copyBtn.style.cssText = 'flex:1;padding:12px;background:#4ecdc4;color:#fff;border:none;border-radius:8px;font-size:16px';
+  copyBtn.onclick = function(){
+    ta.select();
+    ta.setSelectionRange(0, 99999);
+    try {
+      document.execCommand('copy');
+      copyBtn.textContent = '已复制！';
+      setTimeout(function(){ copyBtn.textContent = '一键复制'; }, 1500);
+    } catch(e) {
+      showToast('复制失败，请手动长按复制');
+    }
+  };
+  
+  var closeBtn = document.createElement('button');
+  closeBtn.textContent = '关闭';
+  closeBtn.style.cssText = 'flex:1;padding:12px;background:#ff6b6b;color:#fff;border:none;border-radius:8px;font-size:16px';
+  closeBtn.onclick = function(){ overlay.remove(); };
+  
+  btnRow.appendChild(copyBtn);
+  btnRow.appendChild(closeBtn);
+  overlay.appendChild(title);
+  overlay.appendChild(ta);
+  overlay.appendChild(btnRow);
+  document.body.appendChild(overlay);
+}
+
+function importSave(){
+  var data = prompt('粘贴存档代码：');
+  if(!data) return;
+  try{
+    JSON.parse(data);
+    localStorage.setItem(SAVE_KEY, data);
+    showToast('导入成功，刷新页面');
+    setTimeout(function(){ location.reload(); }, 1000);
+  }catch(e){
+    showToast('存档格式错误');
+  }
+}
+function resetGame(){
+  var need = 10;
+  var msg = '【重置存档】\n\n再点 ' + need + ' 次确定才会真正重置\n点"取消"随时退出';
+  while(need > 0){
+    if(!confirm(msg)) return;
+    need--;
+    if(need > 0){
+      msg = '【重置存档】\n\n还需点击 ' + need + ' 次\n点"取消"随时退出';
+    }
+  }
+  try{
+    localStorage.removeItem(SAVE_KEY);
+  }catch(e){}
+  location.reload();
+}
+
+
+// ================= 摄像机 =================
+function updateCamera(){
+  var world = document.getElementById('world');
+  var box = document.getElementById('main-number-box');
+  var vw = window.innerWidth;
+  var vh = window.innerHeight;
+  
+  box.style.left = gameState.playerX + 'px';
+  box.style.top = gameState.playerY + 'px';
+  
+  var offsetX = vw/2 - gameState.playerX * gameState.zoom;
+  var offsetY = vh/2 - gameState.playerY * gameState.zoom;
+  
+  world.style.transform = 'translate(' + offsetX + 'px,' + offsetY + 'px) scale(' + gameState.zoom + ')';
+}
+
+function zoomIn(){
+  gameState.zoom = Math.min(2, gameState.zoom + 0.2);
+  updateCamera();
+}
+
+function zoomOut(){
+  gameState.zoom = Math.max(0.5, gameState.zoom - 0.2);
+  updateCamera();
+}
+
+// ================= 摇杆 =================
+var joyState = {
+  active: false,
+  dx: 0,
+  dy: 0
+};
+
+(function initJoystick(){
+  var joy = document.getElementById('joystick');
+  var knob = document.getElementById('joystick-knob');
+  var maxR = 35;
+  
+  function setKnob(dx, dy){
+    knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+  }
+  
+  function handleStart(e){
+    joyState.active = true;
+    handleMove(e);
+    e.preventDefault();
+  }
+  
+  function handleMove(e){
+    if(!joyState.active) return;
+    var rect = joy.getBoundingClientRect();
+    var cx = rect.left + rect.width/2;
+    var cy = rect.top + rect.height/2;
+    var t = e.touches ? e.touches[0] : e;
+    var dx = t.clientX - cx;
+    var dy = t.clientY - cy;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist > maxR){
+      dx = dx / dist * maxR;
+      dy = dy / dist * maxR;
+    }
+    joyState.dx = dx / maxR;
+    joyState.dy = dy / maxR;
+    setKnob(dx, dy);
+    e.preventDefault();
+  }
+  
+  function handleEnd(){
+    joyState.active = false;
+    joyState.dx = 0;
+    joyState.dy = 0;
+    setKnob(0, 0);
+  }
+  
+  joy.addEventListener('touchstart', handleStart, {passive:false});
+  joy.addEventListener('touchmove', handleMove, {passive:false});
+  joy.addEventListener('touchend', handleEnd);
+  joy.addEventListener('touchcancel', handleEnd);
+  joy.addEventListener('mousedown', handleStart);
+  document.addEventListener('mousemove', handleMove);
+  document.addEventListener('mouseup', handleEnd);
+})();
+
+// ================= 游戏主循环 =================
+var lastTime = Date.now();
+var orbitAngle = 0;
+var autoClickAccum = 0;
+
+// ================= 数字实体 =================
+var numberEntity = {
+  x: WORLD_SIZE/2,
+  y: WORLD_SIZE/2,
+  active: false,
+  respawnAt: 0,
+  fleeAngle: 0,
+  update: function(delta){
+    if(!this.active){
+      if(Date.now() >= this.respawnAt){
+        this.respawn();
+      }
+      return;
+    }
+    // 逃跑：朝远离玩家的方向跑
+    var dx = this.x - gameState.playerX;
+    var dy = this.y - gameState.playerY;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    if(dist < 800 && dist > 0){
+      this.fleeAngle = Math.atan2(dy, dx);
+    }
+    var speed = 280;
+    this.x += Math.cos(this.fleeAngle) * speed * delta;
+    this.y += Math.sin(this.fleeAngle) * speed * delta;
+    // 撞墙反弹
+    if(this.x < 350){ this.x = 350; this.fleeAngle = Math.PI - this.fleeAngle; }
+    if(this.x > WORLD_SIZE - 350){ this.x = WORLD_SIZE - 350; this.fleeAngle = Math.PI - this.fleeAngle; }
+    if(this.y < 150){ this.y = 150; this.fleeAngle = -this.fleeAngle; }
+    if(this.y > WORLD_SIZE - 150){ this.y = WORLD_SIZE - 150; this.fleeAngle = -this.fleeAngle; }
+    // 碰撞检测（抓住）
+    var pdx = this.x - gameState.playerX;
+    var pdy = this.y - gameState.playerY;
+    var pdist = Math.sqrt(pdx*pdx + pdy*pdy);
+    if(pdist < 380){
+      this.catchIt();
+    }
+  },
+  respawn: function(){
+    // 随机生成在地图角落
+    var margin = 400;
+    this.x = margin + Math.random() * (WORLD_SIZE - margin*2);
+    this.y = margin + Math.random() * (WORLD_SIZE - margin*2);
+    // 别生成在玩家脸上
+    var dx = this.x - gameState.playerX;
+    var dy = this.y - gameState.playerY;
+    if(Math.sqrt(dx*dx + dy*dy) < 1000){
+      this.x = WORLD_SIZE - this.x;
+      this.y = WORLD_SIZE - this.y;
+    }
+    this.fleeAngle = Math.random() * Math.PI * 2;
+    this.active = true;
+    document.getElementById('number-entity').style.display = 'flex';
+  },
+  catchIt: function(){
+    this.active = false;
+    this.respawnAt = Date.now() + 3000;
+    document.getElementById('number-entity').style.display = 'none';
+    gameState.numberCatchCount++;
+    var gain = gameState.number * 0.002;
+    if(gain > 0){
+      gameState.number += gain;
+      gameState.totalNumber += gain;
+    }
+    showToast('🎯 抓住了！+' + formatNumber(gain) + '（累计 ' + gameState.numberCatchCount + ' 次）');
+    playSound('title');
+    if(navigator.vibrate) navigator.vibrate(50);
+  }
+};
+function updateNumberEntity(delta){
+  numberEntity.update(delta);
+  var el = document.getElementById('number-entity');
+  if(numberEntity.active){
+    el.style.left = numberEntity.x + 'px';
+    el.style.top = numberEntity.y + 'px';
+  }
+}
+
+function gameLoop(){
+  var now = Date.now();
+  var delta = (now - lastTime) / 1000;
+  lastTime = now;
+  if(delta > 1) delta = 1;
+  
+  if(gameState.autoStarted){
+    var gain = getRate() * delta;
+    gameState.number += gain;
+    gameState.totalNumber += gain;
+    gameState.onlineSeconds += delta;
+    gameState.realOnlineSeconds += delta;
+    
+    // 自动点击（模拟真实点击）
+  var autoLevel = getAutoClickLevel();
+  if(autoLevel > 0){
+    autoClickAccum += delta * autoLevel;
+    while(autoClickAccum >= 1){
+      autoClickAccum -= 1;
+      var box = document.getElementById('main-number-box');
+      var r = box.getBoundingClientRect();
+      doClick(r.left + r.width/2, r.top + r.height/2, true);
+    }
+  }
+    
+    var moved = 0;
+    
+
+// 自动绕圈（叠加式漂移）
+if(gameState.autoMove){
+  orbitAngle += delta * 0.5;
+  var moveSpeed = 350;
+  var dx, dy;
+  
+  if(joyState.active && (joyState.dx !== 0 || joyState.dy !== 0)){
+    // 推摇杆时：按摇杆方向，速度叠加
+    var joyLen = Math.sqrt(joyState.dx * joyState.dx + joyState.dy * joyState.dy);
+    dx = (joyState.dx / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
+    dy = (joyState.dy / joyLen) * (moveSpeed + getMoveSpeed()) * delta;
+  } else {
+    // 不推摇杆：按绕圈方向
+    dx = Math.cos(orbitAngle) * moveSpeed * delta;
+    dy = Math.sin(orbitAngle) * moveSpeed * delta;
+  }
+  
+  gameState.playerX += dx;
+  gameState.playerY += dy;
+  moved += Math.sqrt(dx*dx + dy*dy);
+}
+
+    
+    // 边界保护
+    gameState.playerX = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerX));
+    gameState.playerY = Math.max(50, Math.min(WORLD_SIZE - 50, gameState.playerY));
+    
+    gameState.totalDistance += moved;
+  }
+  
+  if(gameState.autoStarted){
+    var hint = document.getElementById('hint');
+    if(hint) hint.style.display = 'none';
+  }
+  
+  if(gameState.autoStarted) updateNumberEntity(delta);
+  checkAchievements();
+  updateCamera();
+  updateUI();
+  requestAnimationFrame(gameLoop);
+}
+
+// ================= 窗口缩放 =================
+window.addEventListener('resize', function(){
+  updateCamera();
+});
+
+// ================= 页面关闭时保存 =================
+window.addEventListener('beforeunload', function(){
+  saveGame();
+});
+
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) saveGame();
+});
+
+// ================= 初始化 =================
+window.onload = function(){
+  loadGame();
+  
+  // 恢复背景模式
+  if(gameState.lightMode){
+    document.body.classList.add('light');
+  }
+  
+  // 兼容旧存档：已经玩过的直接标记为已开始
+  if(gameState.totalNumber >= 10 || gameState.totalClicks > 0){
+    gameState.autoStarted = true;
+    document.getElementById('hint').style.display = 'none';
+  }
+  numberEntity.respawnAt = Date.now() + 2000;
+  if(gameState.bgmOn) startBGM();
+  updateUI();
+  updateCamera();
+  gameLoop();
+  
+  // 定时保存
+  setInterval(saveGame, 30000);
+};
+</script>
+</body>
+</html>/
