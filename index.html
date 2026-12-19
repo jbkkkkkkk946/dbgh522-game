@@ -965,17 +965,21 @@ function toggleBgm(){
 
 // ================= 背景切换 =================
 function toggleBg(){
-  gameState.lightMode = !gameState.lightMode;
-  applyBg();
-  saveGame();
-  showToast(gameState.lightMode ? '浅色模式' : '深色模式');
+  var isLight = document.body.classList.contains('light');
+  if(isLight){
+    document.body.classList.remove('light');
+  } else {
+    document.body.classList.add('light');
+  }
+  try{ localStorage.setItem('bgLight', document.body.classList.contains('light') ? '1' : '0'); }catch(e){}
+  showToast(document.body.classList.contains('light') ? '浅色模式' : '深色模式');
 }
 function applyBg(){
-  if(gameState.lightMode){
-    document.body.classList.add('light');
-  } else {
-    document.body.classList.remove('light');
-  }
+  try{
+    var v = localStorage.getItem('bgLight');
+    if(v === '1'){ document.body.classList.add('light'); }
+    else { document.body.classList.remove('light'); }
+  }catch(e){}
 }
 // ================= 面板切换 =================
 function togglePanel(name){
@@ -1525,7 +1529,6 @@ if(dx !== 0 || dy !== 0){
   checkAchievements();
   updateCamera();
   renderPeers();
-  applyBg();
   updateUI();
   requestAnimationFrame(gameLoop);
 }
@@ -1750,6 +1753,7 @@ function renderPeers(){
 // ================= 初始化 =================
 window.onload = function(){
   loadGame();
+  applyBg();
   if(gameState.lightMode){ document.body.classList.add('light'); }
   
   // 恢复背景模式
