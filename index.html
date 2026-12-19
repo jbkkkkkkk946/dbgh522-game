@@ -982,20 +982,25 @@ function toggleBgm(){
 
 // ================= 背景切换 =================
 function toggleBg(){
-  var isLight = document.body.classList.contains('light');
-  if(isLight){
-    document.body.classList.remove('light');
-  } else {
+  gameState.lightMode = !document.body.classList.contains('light');
+  if(gameState.lightMode){
     document.body.classList.add('light');
+  } else {
+    document.body.classList.remove('light');
   }
-  try{ localStorage.setItem('bgLight', document.body.classList.contains('light') ? '1' : '0'); }catch(e){}
-  showToast(document.body.classList.contains('light') ? '浅色模式' : '深色模式');
+  try{ localStorage.setItem('bgLight', gameState.lightMode ? '1' : '0'); }catch(e){}
+  document.documentElement.classList.toggle('light-pre', gameState.lightMode);
+  saveGame();
+  showToast(gameState.lightMode ? '浅色模式' : '深色模式');
 }
 function applyBg(){
   try{
     var v = localStorage.getItem('bgLight');
-    if(v === '1'){ document.body.classList.add('light'); }
+    if(v === null) v = gameState.lightMode ? '1' : '0';
+    gameState.lightMode = (v === '1');
+    if(gameState.lightMode){ document.body.classList.add('light'); }
     else { document.body.classList.remove('light'); }
+    document.documentElement.classList.toggle('light-pre', gameState.lightMode);
   }catch(e){}
 }
 // ================= 面板切换 =================
