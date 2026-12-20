@@ -8,6 +8,7 @@ try{if(localStorage.getItem('bgLight')==='1'){document.documentElement.classList
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title>挂机数字游戏</title>
 <style>
+html{background:#1a1a2e}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;background:#1a1a2e;color:#eee;height:100vh;width:100vw;transition:background .5s}
 body.light{background:#f0f0f5;color:#222}
@@ -17,6 +18,56 @@ body.light #world{background-image:linear-gradient(rgba(0,0,0,.06) 1px,transpare
 #main-number-box{position:absolute;width:200px;height:80px;border:3px solid #4ecdc4;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:bold;color:#4ecdc4;background:rgba(78,205,196,.1);cursor:pointer;transform:translate(-50%,-50%)}
 #main-number-box:active{transform:translate(-50%,-50%) scale(.95)}
 #number-entity{position:absolute;width:600px;height:240px;border:6px solid #ff6b6b;border-radius:40px;display:none;align-items:center;justify-content:center;font-size:110px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.12);transform:translate(-50%,-50%);z-index:50;text-shadow:0 0 20px rgba(255,107,107,.8);animation:entityGlow 1.5s ease-in-out infinite}
+#boss-entity{
+  position:absolute;
+  font-size:80px;
+  font-weight:bold;
+  color:#ff2d55;
+  text-shadow:0 0 20px #ff2d55;
+  z-index:50;
+  display:none;
+  cursor:pointer;
+}
+#boss-hpbar{
+  position:absolute;
+  width:200px;height:14px;
+  background:rgba(0,0,0,.6);
+  border:1px solid #ff2d55;
+  border-radius:7px;
+  z-index:51;
+  display:none;
+}
+#boss-hpbar i{
+  display:block;height:100%;width:100%;
+  background:linear-gradient(90deg,#ff2d55,#ff9500);
+  border-radius:7px;
+  transition:width .15s;
+}
+#boss-bullets{ position:absolute; z-index:49; display:none; }
+.boss-bullet{
+  position:absolute;
+  width:14px;height:14px;
+  border-radius:50%;
+  background:#ff3b30;
+  box-shadow:0 0 10px #ff3b30;
+}
+#boss-myhp{
+  position:fixed;
+  left:50%;transform:translateX(-50%);
+  bottom:80px;
+  width:220px;height:16px;
+  background:rgba(0,0,0,.6);
+  border:1px solid #34c759;
+  border-radius:8px;
+  z-index:999;
+  display:none;
+}
+#boss-myhp i{
+  display:block;height:100%;width:100%;
+  background:#34c759;
+  border-radius:8px;
+  transition:width .2s;
+}
 @keyframes entityGlow{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
 #title-display{position:fixed;transform:translate(-50%,-100%);font-size:22px;font-weight:bold;pointer-events:none;z-index:150;white-space:nowrap;text-shadow:0 0 8px currentColor}
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.6}}
@@ -60,34 +111,36 @@ body.light .panel{background:rgba(240,240,245,.98)}
 #toast.show{display:block}
 #hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,.5);font-size:18px;text-align:center;pointer-events:none;z-index:50}
 /* ===== 称号特效 ===== */
-@keyframes fxGlow1{0%,100%{text-shadow:0 0 6px currentColor}50%{text-shadow:0 0 16px currentColor,0 0 24px currentColor}}
-.fx-1{animation:fxGlow1 2.2s ease-in-out infinite}
-@keyframes fxPulse2{0%,100%{transform:translate(-50%,-100%) scale(1);text-shadow:0 0 4px currentColor}50%{transform:translate(-50%,-100%) scale(1.15);text-shadow:0 0 18px currentColor}}
-.fx-2{animation:fxPulse2 1.1s ease-in-out infinite}
-@keyframes flow3{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-.fx-3{background:linear-gradient(90deg,#5d4037,#8d6e63,#d7a86e,#ffd54f,#ffecb3,#ffd54f,#5d4037);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow3 3s linear infinite;filter:drop-shadow(0 0 6px rgba(255,213,79,.5))}
-@keyframes flow4{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-.fx-4{background:linear-gradient(90deg,#b388ff,#e1bee7,#ffffff,#b2ebf2,#00e5ff,#84ffff,#b388ff);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow4 3.5s linear infinite;filter:drop-shadow(0 0 8px rgba(179,136,255,.6))}
-@keyframes silverFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-@keyframes halo5{0%{filter:drop-shadow(0 0 8px #ff004d) drop-shadow(0 0 16px #ff004d)}25%{filter:drop-shadow(0 0 8px #00e5ff) drop-shadow(0 0 16px #00e5ff)}50%{filter:drop-shadow(0 0 8px #4dff4d) drop-shadow(0 0 16px #4dff4d)}75%{filter:drop-shadow(0 0 8px #ff00d4) drop-shadow(0 0 16px #ff00d4)}100%{filter:drop-shadow(0 0 8px #ff004d) drop-shadow(0 0 16px #ff004d)}}
-.fx-5{background:linear-gradient(90deg,#4a5568,#a0aec0,#f7fafc,#e2e8f0,#718096,#edf2f7,#4a5568);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:silverFlow 4s linear infinite,halo5 5s linear infinite}
+@keyframes fxGlow1{0%,100%{filter:drop-shadow(0 0 4px currentColor) brightness(1);text-shadow:0 0 6px currentColor}50%{filter:drop-shadow(0 0 14px currentColor) brightness(1.35);text-shadow:0 0 14px currentColor,0 0 26px currentColor}}
+.fx-1{animation:fxGlow1 1.6s ease-in-out infinite}
+@keyframes fxPulse2{0%,100%{transform:translate(-50%,-100%) scale(1);filter:drop-shadow(0 0 6px currentColor)}50%{transform:translate(-50%,-100%) scale(1.22);filter:drop-shadow(0 0 22px currentColor) brightness(1.4)}}
+.fx-2{animation:fxPulse2 .9s ease-in-out infinite;text-shadow:0 0 8px currentColor,0 0 18px currentColor}
+@keyframes flow3{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes breatheGold{0%,100%{filter:drop-shadow(0 0 6px rgba(255,213,79,.6)) brightness(1)}50%{filter:drop-shadow(0 0 24px #ffd54f) drop-shadow(0 0 40px rgba(255,170,0,.6)) brightness(1.5)}}
+.fx-3{background:linear-gradient(90deg,#5d4037,#8d6e63,#ffd54f,#ffecb3,#fff8e1,#ffd54f,#ffab00,#5d4037);background-size:300% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow3 2.4s linear infinite,breatheGold 1.8s ease-in-out infinite}
+@keyframes flow4{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes breatheIce{0%,100%{filter:drop-shadow(0 0 8px rgba(0,229,255,.6)) brightness(1)}50%{filter:drop-shadow(0 0 26px #00e5ff) drop-shadow(0 0 44px #b388ff) brightness(1.5)}}
+.fx-4{background:linear-gradient(90deg,#00e5ff,#b388ff,#ffffff,#e1bee7,#18ffff,#7c4dff,#00e5ff);background-size:300% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:flow4 2.6s linear infinite,breatheIce 1.6s ease-in-out infinite}
+@keyframes silverFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes halo5{0%{filter:drop-shadow(0 0 10px #ff004d) brightness(1)}25%{filter:drop-shadow(0 0 18px #00e5ff) brightness(1.3)}50%{filter:drop-shadow(0 0 18px #4dff4d) brightness(1.4)}75%{filter:drop-shadow(0 0 18px #ff00d4) brightness(1.3)}100%{filter:drop-shadow(0 0 10px #ff004d) brightness(1)}}
+.fx-5{background:linear-gradient(90deg,#cfd8dc,#ffffff,#eceff1,#f7fafc,#b0bec5,#ffffff,#cfd8dc);background-size:300% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:silverFlow 2.8s linear infinite,halo5 3s linear infinite}
 @keyframes glitchShake{
 0%,100%{transform:translate(-50%,-100%)}
-20%{transform:translate(calc(-50% - 2px),calc(-100% + 1px))}
-40%{transform:translate(calc(-50% + 2px),calc(-100% - 1px))}
-60%{transform:translate(calc(-50% - 1px),calc(-100% - 2px))}
-80%{transform:translate(calc(-50% + 1px),calc(-100% + 2px))}
+15%{transform:translate(calc(-50% - 3px),calc(-100% + 2px)) scale(1.05)}
+30%{transform:translate(calc(-50% + 3px),calc(-100% - 2px))}
+45%{transform:translate(calc(-50% - 2px),calc(-100% - 3px)) scale(1.05)}
+60%{transform:translate(calc(-50% + 2px),calc(-100% + 3px))}
+75%{transform:translate(calc(-50% - 3px),calc(-100% + 1px)) scale(1.06)}
 }
 @keyframes glitchColor{
-0%,100%{text-shadow:2px 0 #ff2d55,-2px 0 #00c8ff}
-50%{text-shadow:-2px 0 #ff2d55,2px 0 #00c8ff}
+0%,100%{text-shadow:3px 0 #ff2d55,-3px 0 #00c8ff,0 0 18px rgba(255,45,85,.6)}
+40%{text-shadow:-4px 0 #ff2d55,4px 0 #00c8ff,0 0 28px rgba(0,200,255,.7)}
+70%{text-shadow:5px 0 #00ff9d,-5px 0 #ff00d4,0 0 24px rgba(255,0,212,.6)}
 }
-.fx-6{;animation:glitchShake .3s steps(2) infinite,glitchColor .5s steps(2) infinite}
-@keyframes fullSpectrum{
-0%{background-position:0% 50%}
-100%{background-position:400% 50%}
-}
-.fx-7{background:linear-gradient(90deg,#ff0000,#ff8000,#ffff00,#00ff00,#00ffff,#0080ff,#8000ff,#ff00ff,#ff0000);background-size:400% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:fullSpectrum 4s linear infinite;filter:drop-shadow(0 0 10px rgba(255,255,255,.6))}
+.fx-6{color:#ff2d55 !important;-webkit-text-fill-color:#ff2d55;animation:glitchShake .35s steps(2) infinite,glitchColor .55s steps(2) infinite}
+@keyframes fullSpectrum{0%{background-position:0% 50%}100%{background-position:400% 50%}}
+@keyframes rainbowPulse{0%,100%{transform:translate(-50%,-100%) scale(1);filter:drop-shadow(0 0 12px #fff) drop-shadow(0 0 22px rgba(255,0,255,.7)) brightness(1.1)}50%{transform:translate(-50%,-100%) scale(1.28);filter:drop-shadow(0 0 26px #fff) drop-shadow(0 0 50px #00e5ff) drop-shadow(0 0 70px rgba(255,0,255,.8)) brightness(1.6)}}
+.fx-7{background:linear-gradient(90deg,#ff0000,#ff8000,#ffff00,#00ff00,#00ffff,#0080ff,#8000ff,#ff00ff,#ff0000);background-size:400% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent !important;font-weight:bold;animation:fullSpectrum 2.6s linear infinite,rainbowPulse 1.1s ease-in-out infinite}
 #number-entity{position:absolute;width:600px;height:240px;border:4px solid #ff6b6b;border-radius:30px;display:none;align-items:center;justify-content:center;font-size:80px;font-weight:bold;color:#ff6b6b;background:rgba(255,107,107,.15);transform:translate(-50%,-50%);pointer-events:none;animation:entityPulse 1.5s ease-in-out infinite;z-index:5}
 @keyframes entityPulse{0%,100%{box-shadow:0 0 20px rgba(255,107,107,.4)}50%{box-shadow:0 0 50px rgba(255,107,107,.8)}}
 #top-right-btns{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:150}
@@ -119,6 +172,10 @@ body.light #joystick-knob{background:rgba(0,0,0,.2)}
 <div id="world">
 <div id="main-number-box">0</div>
   <div id="number-entity">数字</div>
+  <div id="boss-entity">BOSS</div>
+<div id="boss-hpbar"><i></i></div>
+<div id="boss-bullets"></div>
+<div id="boss-myhp"><i></i></div>
   <div id="peers"></div>
 </div>
 <div id="title-display"></div>
@@ -318,7 +375,8 @@ var gameState = {
   bigNumFormat: false,
 autoClickLevel: 0,
 numberCatchCount: 0,
-  numberAchCount: 0
+  numberAchCount: 0,
+  titleFxOn: true
 };
 
 // ================= 工具函数 =================
@@ -590,6 +648,20 @@ function doClick(clientX, clientY, isAuto){
       clickCountThisSecond = 0;
       lastClickTime = now;
     }
+    if(boss.active && boss.joined && !boss.dead && !isAuto){
+var bdxx = clientX - (boss.x * gameState.zoom + (window.innerWidth/2 - gameState.playerX * gameState.zoom));
+var bdyy = clientY - (boss.y * gameState.zoom + (window.innerHeight/2 - gameState.playerY * gameState.zoom));
+  if(bdxx*bdxx + bdyy*bdyy < 160000){
+    boss.hp = Math.max(0, boss.hp - 1);
+    updateBossHpBar();
+    publish(BOSS_T, {t:'hit', r:boss.round});
+    if(boss.hp === 0){
+      publish(BOSS_T, {t:'dead', r:boss.round});
+      bossWin();
+    }
+    return;
+  }
+}
     if(clickCountThisSecond >= 5) return;
     clickCountThisSecond++;
   }
@@ -766,25 +838,16 @@ function updateTitleDisplay(){
   el.style.left = (r.left + r.width/2) + 'px';
   el.style.top = (r.top - 8) + 'px';
 
-if(m >= 35){
-  el.className = 'fx-7';
-} else if(m >= 28){
-  el.className = 'fx-6';
-  } else if(m >= 20){
-  el.className = 'fx-5';
-  } else if(m >= 12){
-    el.className = 'fx-4';
-  } else if(m >= 9.5){
-    el.className = 'fx-3';
-  } else if(m >= 4){
-    el.className = 'fx-2';
-    el.style.color = t.color;
-  } else if(m >= 2){
-    el.className = 'fx-1';
-    el.style.color = t.color;
-  } else {
-    el.style.color = t.color;
-  }
+var fx = '';
+if(m >= 35){ fx = 'fx-7'; }
+else if(m >= 28){ fx = 'fx-6'; }
+else if(m >= 20){ fx = 'fx-5'; }
+else if(m >= 12){ fx = 'fx-4'; }
+else if(m >= 9.5){ fx = 'fx-3'; }
+else if(m >= 4){ fx = 'fx-2'; el.style.color = t.color; }
+else if(m >= 2){ fx = 'fx-1'; el.style.color = t.color; }
+else { el.style.color = t.color; }
+el.className = gameState.titleFxOn ? fx : '';
 
   if(t.name === "不可能"){
     el.style.background = "rgba(255,255,255,.9)";
@@ -793,6 +856,7 @@ if(m >= 35){
   }
 }
 function getTitleFxClass(i){
+  if(!gameState.titleFxOn) return '';
   var m = TITLE_ACH[i].mult;
   if(m >= 35) return 'fx-7';
   if(m >= 28) return 'fx-6';
@@ -803,7 +867,7 @@ function getTitleFxClass(i){
   return '';
 }
 function equipTitle(i){
-  if(i > gameState.titleUnlocked) return;
+  if(i > gameState.titleUnlocked || i >= TITLE_ACH.length || gameState.totalClicks < TITLE_ACH[i].clicks){ return; }
   gameState.titleEquipped = i;
   saveGame();
   renderAchievements();
@@ -954,6 +1018,7 @@ function renderProfile(){
   html += '<div class="profile-row clickable" onclick="toggleBigNum()"><span>大数缩写</span><span>' + (gameState.bigNumFormat ? '开' : '关') + '</span></div>';
   html += '<div class="profile-row clickable" onclick="toggleBgm()"><span>背景音乐</span><span>' + (gameState.bgmOn ? '开' : '关') + '</span></div>';
   html += '<div class="profile-row clickable" onclick="cycleTier()"><span>音乐档位</span><span>' + (manualTier < 0 ? '自动' : manualTier) + '</span></div>';
+  html += '<div class="profile-row clickable" onclick="toggleTitleFx()"><span>称号特效</span><span>' + (gameState.titleFxOn ? '开' : '关') + '</span></div>';
   document.getElementById('profile-list').innerHTML = html;
 }
 
@@ -961,6 +1026,14 @@ function toggleAutoMove(){
   gameState.autoMove = !gameState.autoMove;
   renderProfile();
   showToast(gameState.autoMove ? '自动绕圈已开启' : '自动绕圈已关闭');
+}
+
+function toggleTitleFx(){
+  gameState.titleFxOn = !gameState.titleFxOn;
+  saveGame();
+  renderProfile();
+  updateUI();
+  showToast(gameState.titleFxOn ? '称号特效已开启' : '称号特效已关闭');
 }
 
 function toggleBigNum(){
@@ -1202,7 +1275,9 @@ function playSound(type){
 }
 
 // ================= 存档 =================
+var importingFlag = false;
 function saveGame(){
+  if(importingFlag) return;
   gameState.lastSaveTime = Date.now();
   gameState._sig = calcSig(gameState);
   try{
@@ -1219,7 +1294,16 @@ function loadGame(){
     var saved = JSON.parse(data);
     Object.assign(gameState, saved);
     if(typeof saved.lightMode === 'undefined'){ gameState.lightMode = true; }
+    if(typeof gameState.titleFxOn === 'undefined'){ gameState.titleFxOn = true; }
     if(saved._sig && saved._sig !== calcSig(saved)){ gameState.suspect = true; }
+
+    // 以真实点击数为准，纠正被改存档提前解锁的称号
+    var realUnlocked = 0;
+    for(var ti=0; ti<TITLE_ACH.length; ti++){
+      if(gameState.totalClicks >= TITLE_ACH[ti].clicks) realUnlocked = ti; else break;
+    }
+    if(gameState.titleUnlocked > realUnlocked){ gameState.titleUnlocked = realUnlocked; }
+    if(typeof gameState.titleEquipped !== 'number' || gameState.titleEquipped > gameState.titleUnlocked){ gameState.titleEquipped = gameState.titleUnlocked; }
     
     // 离线收益计算
     var now = Date.now();
@@ -1287,16 +1371,50 @@ function exportSave(){
 }
 
 function importSave(){
-  var data = prompt('粘贴存档代码：');
-  if(!data) return;
-  try{
-    JSON.parse(data);
-    localStorage.setItem(SAVE_KEY, data);
-    showToast('导入成功，刷新页面');
-    setTimeout(function(){ location.reload(); }, 1000);
-  }catch(e){
-    showToast('存档格式错误');
-  }
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.95);z-index:9999;display:flex;flex-direction:column;padding:20px;box-sizing:border-box';
+
+  var title = document.createElement('div');
+  title.textContent = '粘贴存档代码';
+  title.style.cssText = 'color:#4ecdc4;font-size:16px;margin-bottom:10px';
+
+  var ta = document.createElement('textarea');
+  ta.placeholder = '在这里粘贴导出的存档代码';
+  ta.style.cssText = 'flex:1;width:100%;background:#222;color:#eee;border:1px solid #4ecdc4;border-radius:8px;padding:10px;font-size:12px;font-family:monospace;resize:none';
+
+  var btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;gap:10px;margin-top:10px';
+
+  var okBtn = document.createElement('button');
+  okBtn.textContent = '导入';
+  okBtn.style.cssText = 'flex:1;padding:12px;background:#4ecdc4;color:#fff;border:none;border-radius:8px;font-size:16px';
+  okBtn.onclick = function(){
+    var data = ta.value.trim();
+    if(!data){ showToast('请先粘贴存档代码'); return; }
+    try{
+      JSON.parse(data);
+      importingFlag = true;
+      localStorage.setItem(SAVE_KEY, data);
+      showToast('导入成功，刷新页面');
+      overlay.remove();
+      setTimeout(function(){ location.reload(); }, 300);
+    }catch(e){
+      showToast('存档格式错误');
+    }
+  };
+
+  var closeBtn = document.createElement('button');
+  closeBtn.textContent = '关闭';
+  closeBtn.style.cssText = 'flex:1;padding:12px;background:#ff6b6b;color:#fff;border:none;border-radius:8px;font-size:16px';
+  closeBtn.onclick = function(){ overlay.remove(); };
+
+  btnRow.appendChild(okBtn);
+  btnRow.appendChild(closeBtn);
+  overlay.appendChild(title);
+  overlay.appendChild(ta);
+  overlay.appendChild(btnRow);
+  document.body.appendChild(overlay);
+  setTimeout(function(){ ta.focus(); }, 100);
 }
 function resetGame(){
   var need = 10;
@@ -1548,6 +1666,7 @@ if(dx !== 0 || dy !== 0){
   }
   
   if(gameState.autoStarted) updateNumberEntity(delta);
+  updateBoss(delta);
   checkAchievements();
   updateCamera();
   renderPeers();
@@ -1611,6 +1730,7 @@ function calcSig(o){
 // ================= 在线：排行榜 + 聊天 =================
 var CHAT_T = 'idleNum/dbgh522/chat';
 var SCORE_T = 'idleNum/dbgh522/score';
+var BOSS_T = 'idleNum/dbgh522/boss';
 var online = { client: null, chat: [], board: {}, peers: {}, connected: false };
 
 function escHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -1644,16 +1764,25 @@ function initOnline(){
       if(d.id && d.id !== peerId && typeof d.x === 'number'){
         online.peers[d.id] = { name: d.name || '玩家', x: d.x, y: d.y, color: d.color || '#888', seen: Date.now() };
       }
-    } else if(topic === SCORE_T){
+} else if(topic === SCORE_T){
       if(typeof d.score === 'number' && d.score > 0 && d.score < 1e40 && d.name){
         if(!online.board[d.name] || d.score > online.board[d.name]) online.board[d.name] = d.score;
         renderOnline();
       }
+    } else if(topic === BOSS_T){
+      onBossMsg(d);
     }
   });
-  client.subscribe([CHAT_T, SCORE_T, PRESENCE_T]);
+
+  client.subscribe([CHAT_T, SCORE_T, PRESENCE_T, BOSS_T]);
 }
 
+
+function publish(topic, data){
+  if(online.client && online.connected){
+    online.client.publish(topic, JSON.stringify(data));
+  }
+}
 function publishScore(){
   if(gameState.suspect) return;
   var sc = Math.floor(gameState.totalNumber);
@@ -1721,6 +1850,217 @@ document.addEventListener('keydown', function(e){
 var PRESENCE_T = 'idleNum/dbgh522/presence';
 var peerId = 'p' + Math.random().toString(36).slice(2, 8);
 var peerColor = 'hsl(' + Math.floor(Math.random() * 360) + ',70%,58%)';
+// ===== Boss 战 =====
+var boss = {
+  active:false,
+  joined:false,
+  round:0,
+  hp:500,
+  myHp:100,
+  bullets:[],
+  lastHit:0,
+  nextShot:0,
+  dead:false,
+  won:false,
+  lastSnap:0,
+  x:0,
+  y:0
+};
+
+function onBossMsg(d){
+  if(!d || !d.t) return;
+  if(d.r !== boss.round) return;
+
+  if(d.t === 'hit'){
+    if(boss.active && !boss.dead){
+      boss.hp = Math.max(0, boss.hp - 1);
+      updateBossHpBar();
+      if(boss.hp === 0) bossWin();
+    }
+  } else if(d.t === 'dead'){
+    if(boss.active && !boss.dead){
+      boss.dead = true;
+      bossWin();
+    }
+  } else if(d.t === 'snap'){
+    if(boss.active && typeof d.hp === 'number'){
+      boss.hp = Math.min(boss.hp, d.hp);
+      updateBossHpBar();
+    }
+  }
+}
+
+function updateBossHpBar(){
+  var bar = document.querySelector('#boss-hpbar i');
+  if(bar) bar.style.width = (boss.hp / 500 * 100) + '%';
+}
+
+function updateMyHpBar(){
+  var bar = document.querySelector('#boss-myhp i');
+  if(bar) bar.style.width = (boss.myHp / 100 * 100) + '%';
+}
+function startBossCycle(){
+  setInterval(function(){
+    var round = Math.floor(Date.now() / 600000);
+
+    if(round !== boss.round){
+      boss.round = round;
+      boss.active = true;
+      boss.joined = false;
+      boss.dead = false;
+      boss.won = false;
+      boss.hp = 500;
+      boss.myHp = 100;
+      boss.bullets = [];
+      boss.nextShot = Date.now() + 3000;
+
+      var pos = entitySeedXY(round);
+      boss.x = pos.x;
+      boss.y = pos.y;
+
+      showBossJoinPrompt();
+    }
+  }, 1000);
+}
+function showBossJoinPrompt(){
+  if(gameState.uiHidden) return;
+
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:20px;text-align:center;';
+  ov.innerHTML = '<div style="font-size:32px;color:#ff2d55;margin-bottom:20px;">⚡ 巨型数字体降临</div>' +
+                 '<div style="margin-bottom:30px;">是否加入讨伐？</div>';
+
+  var btnJoin = document.createElement('button');
+  btnJoin.textContent = '加入讨伐';
+  btnJoin.style.cssText = 'padding:12px 40px;font-size:18px;margin:8px;border-radius:8px;border:none;background:#ff2d55;color:#fff;';
+  btnJoin.onclick = function(){
+    boss.joined = true;
+    document.getElementById('boss-entity').style.display = 'block';
+    document.getElementById('boss-hpbar').style.display = 'block';
+    document.getElementById('boss-bullets').style.display = 'block';
+    document.getElementById('boss-myhp').style.display = 'block';
+    updateBossHpBar();
+    updateMyHpBar();
+    ov.remove();
+  };
+
+  var btnSkip = document.createElement('button');
+  btnSkip.textContent = '无视';
+  btnSkip.style.cssText = 'padding:12px 40px;font-size:18px;margin:8px;border-radius:8px;border:none;background:#555;color:#fff;';
+  btnSkip.onclick = function(){ ov.remove(); };
+
+  ov.appendChild(btnJoin);
+  ov.appendChild(btnSkip);
+  document.body.appendChild(ov);
+}
+function updateBoss(delta){
+  if(!boss.active || !boss.joined || boss.dead) return;
+
+  var now = Date.now();
+  var bossEl = document.getElementById('boss-entity');
+
+var sx = boss.x;
+var sy = boss.y;
+  bossEl.style.left = sx + 'px';
+  bossEl.style.top = sy + 'px';
+
+  var hpbar = document.getElementById('boss-hpbar');
+  hpbar.style.left = (sx + 40) + 'px';
+  hpbar.style.top = (sy - 30) + 'px';
+
+  if(now > boss.nextShot){
+    boss.nextShot = now + 2000;
+    var b = document.createElement('div');
+    b.className = 'boss-bullet';
+    b.style.left = (sx + 40) + 'px';
+    b.style.top = (sy + 40) + 'px';
+    document.getElementById('boss-bullets').appendChild(b);
+    var dx = gameState.playerX - boss.x;
+    var dy = gameState.playerY - boss.y;
+    var len = Math.sqrt(dx*dx + dy*dy) || 1;
+    boss.bullets.push({
+      el:b,
+      x:sx + 40,
+      y:sy + 40,
+      vx: dx/len * 4,
+      vy: dy/len * 4
+    });
+  }
+
+var px = gameState.playerX;
+var py = gameState.playerY;
+  for(var i = boss.bullets.length - 1; i >= 0; i--){
+    var bl = boss.bullets[i];
+    bl.x += bl.vx;
+    bl.y += bl.vy;
+    bl.el.style.left = bl.x + 'px';
+    bl.el.style.top = bl.y + 'px';
+
+if(bl.x < boss.x - 2000 || bl.x > boss.x + 2000 || bl.y < boss.y - 2000 || bl.y > boss.y + 2000){
+      bl.el.remove();
+      boss.bullets.splice(i, 1);
+      continue;
+    }
+
+    var ddx = bl.x - px, ddy = bl.y - py;
+    if(ddx*ddx + ddy*ddy < 900 && now - boss.lastHit > 500){
+      boss.lastHit = now;
+      boss.myHp -= 8;
+      updateMyHpBar();
+      bl.el.remove();
+      boss.bullets.splice(i, 1);
+      if(boss.myHp <= 0) bossLose();
+    }
+  }
+
+  if(!boss.lastSnap || now - boss.lastSnap > 2000){
+    boss.lastSnap = now;
+    publish(BOSS_T, {t:'snap', r:boss.round, hp:boss.hp});
+  }
+}
+
+function bossWin(){
+  if(boss.won) return;
+  boss.won = true;
+  boss.dead = true;
+
+  gameState.numberCatchCount += 100;
+  var inc = gameState.number * 0.005;
+  gameState.number += inc;
+  gameState.totalNumber += inc;
+
+  document.getElementById('boss-entity').style.display = 'none';
+  document.getElementById('boss-hpbar').style.display = 'none';
+  document.getElementById('boss-bullets').style.display = 'none';
+  document.getElementById('boss-myhp').style.display = 'none';
+  boss.bullets.forEach(function(b){ b.el.remove(); });
+  boss.bullets = [];
+
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:10001;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:22px;';
+  ov.innerHTML = '<div style="font-size:36px;color:#34c759;margin-bottom:20px;">🎉 讨伐成功</div>' +
+                 '<div>+100 次抓数字</div>' +
+                 '<div>数字 ×1.005</div>';
+  setTimeout(function(){ ov.remove(); boss.joined = false; }, 3000);
+  document.body.appendChild(ov);
+}
+
+function bossLose(){
+  boss.joined = false;
+  document.getElementById('boss-entity').style.display = 'none';
+  document.getElementById('boss-hpbar').style.display = 'none';
+  document.getElementById('boss-bullets').style.display = 'none';
+  document.getElementById('boss-myhp').style.display = 'none';
+  boss.bullets.forEach(function(b){ b.el.remove(); });
+  boss.bullets = [];
+
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:10001;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:22px;';
+  ov.innerHTML = '<div style="font-size:36px;color:#ff3b30;margin-bottom:20px;">💀 你被击退了</div>' +
+                 '<div>本回合无法再次加入</div>';
+  setTimeout(function(){ ov.remove(); }, 2500);
+  document.body.appendChild(ov);
+}
 function startPresence(){
   if(startPresence._on) return; startPresence._on = true;
   setInterval(function(){
@@ -1785,6 +2125,7 @@ window.onload = function(){
   }
   if(gameState.uiHidden) document.body.classList.add('hide-ui');
   setInterval(publishScore, 20000);
+  startBossCycle();
   if(gameState.bgmOn) startBGM();
   updateUI();
   updateCamera();
