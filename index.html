@@ -1450,12 +1450,12 @@ function updateCamera(){
 }
 
 function zoomIn(){
-  gameState.zoom = Math.min(2, gameState.zoom + 0.2);
+  gameState.zoom = Math.min(2, gameState.zoom + 0.1);
   updateCamera();
 }
 
 function zoomOut(){
-  gameState.zoom = Math.max(0.5, gameState.zoom - 0.2);
+  gameState.zoom = Math.max(0.2, gameState.zoom - 0.1);
   updateCamera();
 }
 
