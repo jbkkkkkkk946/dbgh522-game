@@ -1735,6 +1735,19 @@ var online = { client: null, chat: [], board: {}, peers: {}, connected: false };
 
 function escHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
+function changeName(){
+  var n = prompt('输入新昵称：', gameState.playerName);
+  if(n && n.trim()){
+    gameState.playerName = n.trim().slice(0,12);
+    saveGame();
+    if(online.client && online.connected){
+      online.client.publish(PRESENCE_T, JSON.stringify({t:'hello', from:gameState.playerName, id:peerId}));
+      publishScore();
+    }
+    showToast('名字已改为：' + gameState.playerName);
+  }
+}
+
 function initOnline(){
   if(!gameState.playerName){
     gameState.playerName = ((prompt('输入昵称（用于排行榜和聊天）：','玩家' + Math.floor(Math.random()*9000+1000))) || '玩家').slice(0,12);
@@ -2134,6 +2147,11 @@ window.onload = function(){
   // 定时保存
   setInterval(saveGame, 30000);
 };
+document.addEventListener('click', function(e){
+  if(e.target && e.target.textContent && e.target.textContent.indexOf(gameState.playerName) !== -1){
+    changeName();
+  }
+});
 </script>
 </body>
 </html>/
