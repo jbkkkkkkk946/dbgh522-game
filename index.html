@@ -1728,9 +1728,9 @@ function calcSig(o){
 }
 
 // ================= 在线：排行榜 + 聊天 =================
-var CHAT_T = 'idleNum/dbgh522/chat';
-var SCORE_T = 'idleNum/dbgh522/score';
-var BOSS_T = 'idleNum/dbgh522/boss';
+var CHAT_T = 'idleNum/room1/chat';
+var SCORE_T = 'idleNum/room1/score';
+var BOSS_T = 'idleNum/room1/boss';
 var online = { client: null, chat: [], board: {}, peers: {}, connected: false };
 
 function escHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -1741,8 +1741,8 @@ function initOnline(){
     saveGame();
   }
   if(typeof mqtt === 'undefined'){ showToast('无法加载联网库'); return; }
-  var urls = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-  var client = mqtt.connect(urls, { reconnectPeriod: 5000, clean: true });
+var urls = 'wss://broker.emqx.io:8084/mqtt';
+var client = mqtt.connect(urls, { reconnectPeriod: 10000, clean: true, connectTimeout: 8000 });
   online.client = client;
   client.on('connect', function(){
     online.connected = true;
@@ -1847,7 +1847,7 @@ document.addEventListener('keydown', function(e){
 });
 
 // ================= 多人同图：位置广播 / 渲染 / 碰撞 =================
-var PRESENCE_T = 'idleNum/dbgh522/presence';
+var PRESENCE_T = 'idleNum/room1/presence';
 var peerId = 'p' + Math.random().toString(36).slice(2, 8);
 var peerColor = 'hsl(' + Math.floor(Math.random() * 360) + ',70%,58%)';
 // ===== Boss 战 =====
